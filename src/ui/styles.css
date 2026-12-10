@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-leite: #1d4e89;
+  --color-leite-escuro: #153a66;
+  --color-leite-claro: #e8eff8;
+  --color-ouro: #e9a200;
+  --color-ouro-claro: #fdf2d6;
+  --color-campo: #2f8f5b;
+  --color-campo-escuro: #1c6340;
+  --color-campo-claro: #e3f2e9;
+  --color-perigo: #a61b12;
+  --color-perigo-claro: #fbe9e7;
+  --color-tinta: #14202e;
+  --color-fundo: #f3f5f8;
+
+  /* Nothing on screen may be smaller than 18px (the root size below). */
+  --text-xs: 1rem;
+  --text-sm: 1rem;
+}
+
+html {
+  font-size: 18px;
+}
+
+body {
+  @apply bg-fundo text-tinta antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ouro);
+  outline-offset: 2px;
+}
