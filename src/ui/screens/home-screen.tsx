@@ -1,5 +1,10 @@
-import { ChartColumn, Milk, UserRound, WifiOff, type LucideIcon } from 'lucide-react';
+import { ChartColumn, Milk, RotateCcw, UserRound, WifiOff, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { resetDemo } from '../../data/seed';
+import { ConfirmButton } from '../components/confirm-button';
+import { Notice } from '../components/notice';
 import { DemoBadge } from '../components/screen';
+import { useAction } from '../hooks/use-action';
 import { toHash, type Route } from '../navigation';
 
 const PROFILES: { route: Route; title: string; description: string; icon: LucideIcon }[] = [
@@ -9,6 +14,9 @@ const PROFILES: { route: Route; title: string; description: string; icon: Lucide
 ];
 
 export function HomeScreen() {
+  const { errorMessage, run } = useAction();
+  const [wasReset, setWasReset] = useState(false);
+
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-12">
       <header className="flex flex-col items-center gap-3 pt-4 text-center">
@@ -40,6 +48,16 @@ export function HomeScreen() {
         <WifiOff aria-hidden className="mt-1 size-6 shrink-0 text-leite" />
         Funciona sem internet. Só para falar com o microfone é preciso internet.
       </p>
+
+      <ConfirmButton
+        label="Reiniciar demonstração"
+        question="Apagar o que foi anotado e voltar aos dados de demonstração?"
+        confirmLabel="Sim"
+        icon={RotateCcw}
+        onConfirm={() => void run(() => resetDemo()).then(setWasReset)}
+      />
+      {wasReset && <Notice tone="success">Demonstração reiniciada.</Notice>}
+      {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
     </main>
   );
 }
