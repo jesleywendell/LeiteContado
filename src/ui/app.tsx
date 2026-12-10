@@ -2,13 +2,23 @@ import { useAppData, type AppData } from './hooks/use-app-data';
 import { useRoute, type Route } from './navigation';
 import { HomeScreen } from './screens/home-screen';
 import { OperatorScreen } from './screens/operator-screen';
+import { ProducerPickerScreen } from './screens/producer-picker-screen';
+import { ProducerScreen } from './screens/producer-screen';
 
 function DataScreen({ route, data }: { route: Exclude<Route, { page: 'inicio' }>; data: AppData }) {
   switch (route.page) {
     case 'operador':
       return <OperatorScreen data={data} />;
-    default:
-      return <HomeScreen />;
+    case 'produtores':
+    case 'painel':
+      return <ProducerPickerScreen data={data} />;
+    case 'produtor':
+    case 'boletim':
+    case 'vacas': {
+      const producer = data.producers.find(({ id }) => id === route.producerId);
+      if (!producer) return <ProducerPickerScreen data={data} />;
+      return <ProducerScreen key={producer.id} data={data} producer={producer} />;
+    }
   }
 }
 
