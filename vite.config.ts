@@ -38,5 +38,6 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    setupFiles: ['src/ui/test-setup.ts'],
   },
 });

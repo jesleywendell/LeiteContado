@@ -47,9 +47,14 @@ export function navigate(route: Route): void {
 }
 
 function subscribeToHash(onChange: () => void): () => void {
-  window.addEventListener('hashchange', onChange);
+  // Hash navigation keeps the scroll position; a new screen must start at the top.
+  const handleChange = () => {
+    window.scrollTo(0, 0);
+    onChange();
+  };
+  window.addEventListener('hashchange', handleChange);
   return () => {
-    window.removeEventListener('hashchange', onChange);
+    window.removeEventListener('hashchange', handleChange);
   };
 }
 

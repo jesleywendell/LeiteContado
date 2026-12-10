@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { addExpense } from '../../data/repository';
 import type { ParsedExpense } from '../../domain/expense-parser';
 import { toDayKey } from '../../domain/format';
@@ -49,6 +49,8 @@ export function ExpenseForm({ producerId, draft, onSaved, onCancel }: ExpenseFor
   const [photo, setPhoto] = useState(draft.photo);
   const { errorMessage, run } = useAction();
   const categoryId = useId();
+
+  useEffect(() => window.scrollTo(0, 0), []);
 
   async function save() {
     const saved = await run(() =>

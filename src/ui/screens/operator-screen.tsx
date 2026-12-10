@@ -1,5 +1,5 @@
 import { Check, ClipboardCheck, Minus, Plus, RotateCcw, Trash2, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addDelivery, closeFortnight, removeDelivery, reopenFortnight } from '../../data/repository';
 import { sumLitres } from '../../domain/calculations';
 import { fortnightToClose } from '../../domain/closing';
@@ -28,9 +28,15 @@ function DeliveryForm({ data }: { data: AppData }) {
   const [customMoment, setCustomMoment] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const { errorMessage, run } = useAction();
+  const confirmationRef = useRef<HTMLDivElement>(null);
 
   const producer = data.producers.find(({ id }) => id === producerId);
   const litres = parseDecimal(litresText);
+
+  // After speaking, bring the answer and the save button into view.
+  useEffect(() => {
+    if (message && message.tone !== 'success') confirmationRef.current?.scrollIntoView({ block: 'center' });
+  }, [message]);
 
   function understand(sentence: string) {
     const spoken = parseDelivery(sentence, data.producers);
@@ -76,6 +82,7 @@ function DeliveryForm({ data }: { data: AppData }) {
               <Button
                 key={id}
                 variant={id === producerId ? 'primary' : 'secondary'}
+                className="px-2"
                 icon={id === producerId ? Check : UserRound}
                 aria-pressed={id === producerId}
                 onClick={() => {
@@ -136,18 +143,20 @@ function DeliveryForm({ data }: { data: AppData }) {
           />
         )}
 
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
-        {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
+        <div ref={confirmationRef} className="flex flex-col gap-3">
+          {message && <Notice tone={message.tone}>{message.text}</Notice>}
+          {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
 
-        <Button
-          variant="success"
-          icon={Check}
-          className="min-h-20 text-xl"
-          disabled={!producer || litres === null}
-          onClick={() => void save()}
-        >
-          Salvar entrega
-        </Button>
+          <Button
+            variant="success"
+            icon={Check}
+            className="min-h-20 text-xl"
+            disabled={!producer || litres === null}
+            onClick={() => void save()}
+          >
+            Salvar entrega
+          </Button>
+        </div>
       </Card>
     </>
   );
@@ -168,21 +177,25 @@ function TodayDeliveries({ data }: { data: AppData }) {
       ) : (
         <ul className="flex flex-col divide-y divide-slate-300">
           {deliveries.map(({ id, producerId, litres, deliveredAt }) => (
-            <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="flex flex-col">
-                <strong>{nameOf(producerId)}</strong>
-                <span>às {formatTime(deliveredAt)}</span>
-              </span>
-              <span className="ml-auto text-2xl font-extrabold">{formatLitres(litres)}</span>
-              <ConfirmButton
-                label="Apagar"
-                accessibleLabel={`Apagar entrega de ${nameOf(producerId)}`}
-                question={`Apagar ${formatLitres(litres)} de ${nameOf(producerId)}?`}
-                confirmLabel="Apagar"
-                icon={Trash2}
-                variant="danger"
-                onConfirm={() => void run(() => removeDelivery(id))}
-              />
+            <li key={id} className="flex flex-col gap-2 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex flex-col">
+                  <strong>{nameOf(producerId)}</strong>
+                  <span>às {formatTime(deliveredAt)}</span>
+                </span>
+                <span className="text-2xl font-extrabold whitespace-nowrap">{formatLitres(litres)}</span>
+              </div>
+              <div className="self-end">
+                <ConfirmButton
+                  label="Apagar"
+                  accessibleLabel={`Apagar entrega de ${nameOf(producerId)}`}
+                  question={`Apagar ${formatLitres(litres)} de ${nameOf(producerId)}?`}
+                  confirmLabel="Apagar"
+                  icon={Trash2}
+                  variant="danger"
+                  onConfirm={() => void run(() => removeDelivery(id))}
+                />
+              </div>
             </li>
           ))}
         </ul>
@@ -195,9 +208,12 @@ function TodayDeliveries({ data }: { data: AppData }) {
 
 function FortnightClosing({ data }: { data: AppData }) {
   const { errorMessage, run } = useAction();
+  const [justClosed, setJustClosed] = useState<FortnightId | null>(null);
   const current = fortnightOf(Date.now());
   const toClose = fortnightToClose(data.deliveries, data.closures);
-  const isCurrentClosed = data.closures.some(({ fortnightId }) => fortnightId === current);
+  const closed = [justClosed, current].find((candidate) =>
+    data.closures.some(({ fortnightId }) => fortnightId === candidate),
+  );
   const litresOf = (fortnightId: FortnightId) =>
     sumLitres(data.deliveries.filter(({ deliveredAt }) => fortnightOf(deliveredAt) === fortnightId));
 
@@ -214,14 +230,16 @@ function FortnightClosing({ data }: { data: AppData }) {
             confirmLabel="Fechar"
             icon={ClipboardCheck}
             variant="primary"
-            onConfirm={() => void run(() => closeFortnight(toClose))}
+            onConfirm={() =>
+              void run(() => closeFortnight(toClose)).then((saved) => setJustClosed(saved ? toClose : null))
+            }
           />
         </>
       )}
-      {isCurrentClosed && (
+      {closed && (
         <>
           <Notice tone="success">
-            A quinzena de {fortnightLabel(current)} está fechada. Os boletins estão prontos.
+            A quinzena de {fortnightLabel(closed)} está fechada. Os boletins estão prontos.
           </Notice>
           <a
             href={toHash({ page: 'produtores' })}
@@ -234,7 +252,7 @@ function FortnightClosing({ data }: { data: AppData }) {
             question="Reabrir para anotar mais leite?"
             confirmLabel="Reabrir"
             icon={RotateCcw}
-            onConfirm={() => void run(() => reopenFortnight(current))}
+            onConfirm={() => void run(() => reopenFortnight(closed))}
           />
         </>
       )}
