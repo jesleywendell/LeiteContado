@@ -3,8 +3,9 @@ import { useId, useState } from 'react';
 import { MAX_LITRES_PER_COW, removeCowRecord, saveCowRecords, updateCowRation } from '../../data/repository';
 import { cowTip, parseCows } from '../../domain/cows';
 import { formatLitres, toDayKey } from '../../domain/format';
-import { parseDecimal } from '../../domain/numbers';
+import { parseDecimal, toDecimalText } from '../../domain/numbers';
 import type { CowRecord, Producer } from '../../domain/types';
+import { Bar } from '../components/bar';
 import { Card } from '../components/card';
 import { ConfirmButton } from '../components/confirm-button';
 import { CONTROL_CLASSES, Field } from '../components/field';
@@ -26,10 +27,7 @@ function CowRow({ record, biggest }: { record: CowRecord; biggest: number }) {
         <strong className="text-xl">{cowName}</strong>
         <strong className="text-xl">{formatLitres(litres)}</strong>
       </p>
-      <svg aria-hidden className="h-3 w-full border-l-2 border-slate-400">
-        <rect width={`${(litres / biggest) * 100}%`} height="100%" rx="4" className="fill-leite" />
-        <rect width="4" height="100%" className="fill-leite" />
-      </svg>
+      <Bar share={biggest > 0 ? litres / biggest : 0} />
       <div className="flex items-end justify-between gap-2">
         <div className="w-40">
           <Field
@@ -37,7 +35,7 @@ function CowRow({ record, biggest }: { record: CowRecord; biggest: number }) {
             aria-label={`Ração da ${cowName}, em quilos`}
             inputMode="decimal"
             key={rationKg}
-            defaultValue={rationKg === null ? '' : String(rationKg).replace('.', ',')}
+            defaultValue={toDecimalText(rationKg)}
             onBlur={(event) => void run(() => updateCowRation(id, parseDecimal(event.target.value)))}
           />
         </div>

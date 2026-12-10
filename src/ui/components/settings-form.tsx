@@ -1,19 +1,17 @@
 import { Check, Settings as SettingsIcon } from 'lucide-react';
 import { useState } from 'react';
 import { updateSettings } from '../../data/repository';
-import { parseDecimal } from '../../domain/numbers';
+import { parseDecimal, toDecimalText } from '../../domain/numbers';
 import type { Settings } from '../../domain/types';
 import { useAction } from '../hooks/use-action';
 import { Button } from './button';
 import { Field } from './field';
 import { Notice } from './notice';
 
-const toText = (value: number): string => String(Math.round(value * 100) / 100).replace('.', ',');
-
 export function SettingsForm({ settings }: { settings: Settings }) {
-  const [price, setPrice] = useState(toText(settings.pricePerLitre));
-  const [green, setGreen] = useState(toText(settings.greenMarginRatio * 100));
-  const [yellow, setYellow] = useState(toText(settings.yellowMarginRatio * 100));
+  const [price, setPrice] = useState(toDecimalText(settings.pricePerLitre));
+  const [green, setGreen] = useState(toDecimalText(settings.greenMarginRatio * 100));
+  const [yellow, setYellow] = useState(toDecimalText(settings.yellowMarginRatio * 100));
   const [wasSaved, setWasSaved] = useState(false);
   const { errorMessage, run } = useAction();
 

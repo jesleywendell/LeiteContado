@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDecimal, tokenize } from './numbers';
+import { parseDecimal, toDecimalText, tokenize } from './numbers';
 
 const values = (sentence: string) => tokenize(sentence).flatMap((token) => (token.value === null ? [] : [token.value]));
 
@@ -16,6 +16,12 @@ describe('numbers', () => {
     ['R$ 1.200,50', [1200.5]],
   ])('reads "%s" as %j', (sentence, expected) => {
     expect(values(sentence)).toEqual(expected);
+  });
+
+  it('writes field values with a decimal comma', () => {
+    expect(toDecimalText(42.5)).toBe('42,5');
+    expect(toDecimalText(0.1 * 100)).toBe('10');
+    expect(toDecimalText(null)).toBe('');
   });
 
   it('reads the decimal comma and the thousands dot', () => {

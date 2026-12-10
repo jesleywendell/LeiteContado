@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { addExpense } from '../../data/repository';
 import type { ParsedExpense } from '../../domain/expense-parser';
 import { toDayKey } from '../../domain/format';
-import { parseDecimal } from '../../domain/numbers';
+import { parseDecimal, toDecimalText } from '../../domain/numbers';
 import { CATEGORY_IDS, CATEGORY_LABELS, type CategoryId } from '../../domain/types';
 import { useAction } from '../hooks/use-action';
 import { Button } from './button';
@@ -30,8 +30,6 @@ type ExpenseFormProps = {
   onCancel: () => void;
 };
 
-const toText = (value: number | null): string => (value === null ? '' : String(value).replace('.', ','));
-
 /** Today keeps the current time; another day is stored at noon. */
 function toTimestamp(day: string): number {
   const now = Date.now();
@@ -43,8 +41,8 @@ const isCategory = (value: string): value is CategoryId => (CATEGORY_IDS as read
 export function ExpenseForm({ producerId, draft, onSaved, onCancel }: ExpenseFormProps) {
   const [item, setItem] = useState(draft.item);
   const [category, setCategory] = useState(draft.category);
-  const [quantityText, setQuantityText] = useState(toText(draft.quantity));
-  const [amountText, setAmountText] = useState(toText(draft.amount));
+  const [quantityText, setQuantityText] = useState(toDecimalText(draft.quantity));
+  const [amountText, setAmountText] = useState(toDecimalText(draft.amount));
   const [day, setDay] = useState(() => toDayKey(Date.now()));
   const [photo, setPhoto] = useState(draft.photo);
   const { errorMessage, run } = useAction();

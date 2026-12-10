@@ -81,6 +81,11 @@ export function parseDecimal(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** The text a decimal field shows, with a Brazilian comma. */
+export function toDecimalText(value: number | null): string {
+  return value === null ? '' : String(Math.round(value * 100) / 100).replace('.', ',');
+}
+
 function digitValue(word: string): number | null {
   return DIGITS.test(word) ? parseDecimal(word) : null;
 }

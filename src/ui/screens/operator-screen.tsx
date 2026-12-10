@@ -6,7 +6,7 @@ import { fortnightToClose } from '../../domain/closing';
 import { parseDelivery } from '../../domain/delivery-parser';
 import { formatLitres, formatTime, toDateTimeInput, toDayKey } from '../../domain/format';
 import { fortnightLabel, fortnightOf, type FortnightId } from '../../domain/fortnight';
-import { parseDecimal } from '../../domain/numbers';
+import { parseDecimal, toDecimalText } from '../../domain/numbers';
 import { Button } from '../components/button';
 import { Card } from '../components/card';
 import { ConfirmButton } from '../components/confirm-button';
@@ -41,7 +41,7 @@ function DeliveryForm({ data }: { data: AppData }) {
   function understand(sentence: string) {
     const spoken = parseDelivery(sentence, data.producers);
     if (spoken.producerId !== null) setProducerId(spoken.producerId);
-    if (spoken.litres !== null) setLitresText(String(spoken.litres).replace('.', ','));
+    if (spoken.litres !== null) setLitresText(toDecimalText(spoken.litres));
 
     if (spoken.producerId !== null && spoken.litres !== null) {
       setMessage({ tone: 'info', text: 'Entendi. Confira e aperte “Salvar entrega”.' });
@@ -105,7 +105,7 @@ function DeliveryForm({ data }: { data: AppData }) {
               variant="secondary"
               icon={Minus}
               aria-label="Um litro a menos"
-              onClick={() => setLitresText(String(Math.max(0, (litres ?? 0) - 1)).replace('.', ','))}
+              onClick={() => setLitresText(toDecimalText(Math.max(0, (litres ?? 0) - 1)))}
             />
             <input
               id="litres"
@@ -118,7 +118,7 @@ function DeliveryForm({ data }: { data: AppData }) {
               variant="secondary"
               icon={Plus}
               aria-label="Um litro a mais"
-              onClick={() => setLitresText(String((litres ?? 0) + 1).replace('.', ','))}
+              onClick={() => setLitresText(toDecimalText((litres ?? 0) + 1))}
             />
           </div>
           <div className="grid grid-cols-5 gap-2">
