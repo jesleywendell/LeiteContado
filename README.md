@@ -2,7 +2,7 @@
 
 Gestão de custos para pequenos produtores de leite do Piauí (até 100 L por dia).
 
-O produtor não preenche aplicativo. Por isso o dado nasce no tanque comunitário, onde o leite já é entregue e anotado todo dia. O produtor só fala os gastos e recebe o **boletim do leite** a cada pagamento.
+O produtor não preenche aplicativo. Por isso o dado nasce no tanque comunitário, onde o leite já é entregue e anotado todo dia. O produtor só fala (os gastos, uma meta, uma dúvida) e recebe o **boletim do leite** a cada pagamento.
 
 > MVP de demonstração. A associação, os produtores, as vacas e os números são **fictícios**.
 
@@ -60,15 +60,17 @@ Abra no celular o endereço `https://….trycloudflare.com` que aparecer. Ele po
 **0:55 – Produtor**
 
 1. Volte, toque em **Produtor** e em **José Bento**.
-2. Toque em **Falar um gasto** e diga: “comprei 2 sacos de ração por 180 reais”.
-3. Mostre a tela de confirmação, que pode ser corrigida, e toque em **Salvar gasto**.
+2. Toque em **Falar um gasto** e diga: “quero que sobre 400 reais”. Confira e toque em **Salvar meta**.
+3. Toque de novo e diga: “comprei 5 sacos de ração por 600 reais”.
+4. Mostre a tela de confirmação, que pode ser corrigida, e toque em **Salvar gasto**.
+5. O app avisa que o saco saiu a R$ 120,00 e da última vez foi R$ 90,00. Toque em **Ouvir a resposta**.
 
 **1:30 – Boletim do leite**
 
 1. Toque em **Ver meu boletim do leite**. Ele abre na última quinzena fechada.
-2. Mostre: 420 L, R$ 1.050,00 a receber, R$ 780,00 de gastos, custo de R$ 1,86 por litro, sinal verde e a dica.
+2. Mostre: 420 L, R$ 1.050,00 a receber, R$ 780,00 de gastos, custo de R$ 1,86 por litro, sinal verde, a meta (faltaram R$ 130,00) e a dica.
 3. Toque em **Ouvir o boletim**.
-4. Toque em **Ficha impressa** e mostre que sai em A5 ou A4 para o mural do tanque.
+4. No fim do boletim, toque em **Ficha impressa** e mostre que sai em A5 ou A4 para o mural do tanque.
 5. O gasto que você acabou de falar entra na quinzena atual. Para mostrar, troque a opção em **Quinzena**.
 
 **2:15 – Quando o sinal é vermelho**
@@ -83,7 +85,15 @@ Volte ao início e toque em **Associação**. Mostre os 3.450 L, os 8 produtores
 
 Ative o modo avião e recarregue. Tudo continua funcionando, menos o microfone.
 
-**Se sobrar tempo:** em *Produtor → José Bento → Dia de controle das vacas*, escolha o dia já anotado. O app aponta que a Mimosa deu 3 L e come a mesma ração das outras. Em *Operador do tanque*, **Fechar quinzena** gera os boletins da quinzena atual.
+**Se sobrar tempo**, na tela do José Bento, fale ou escreva:
+
+- “e se o leite cair 20 centavos?”: sobrariam R$ 186,00 em vez de R$ 270,00, sem anotar nada.
+- “gastei 600 reais de ração e 80 de combustível”: dois gastos, conferidos um de cada vez.
+- “vou pagar o veterinário amanhã, 150 reais”: o app entende que ainda não foi pago e não anota.
+
+Nos últimos dias da quinzena, a mesma tela lembra o que foi anotado na quinzena anterior e ainda não nesta.
+
+**Ainda sobrando tempo:** em *Produtor → José Bento → Dia de controle das vacas*, escolha o dia já anotado. O app aponta que a Mimosa deu 3 L e come a mesma ração das outras. Em *Operador do tanque*, **Fechar quinzena** gera os boletins da quinzena atual.
 
 ## O que é real e o que é simulado
 
@@ -91,7 +101,9 @@ Ative o modo avião e recarregue. Tudo continua funcionando, menos o microfone.
 
 - Anotação de entregas e gastos, guardada no próprio aparelho (IndexedDB).
 - Cálculo de receita, custo por litro, sobra, semáforo, dica e média dos vizinhos.
-- Leitura das frases por regras, sem inteligência artificial.
+- Leitura das frases por regras, sem inteligência artificial. Ela separa gasto de pergunta, meta, simulação e compra que ainda não foi feita.
+- Aviso quando o preço do mesmo item mudou, meta por produtor, simulação e lembrete antes do fechamento.
+- Respostas na tela e lidas em voz alta.
 - Foto da nota anexada e guardada.
 - Boletim lido em voz alta, ficha para impressão e planilha CSV.
 - Instalação como aplicativo e funcionamento sem internet.
@@ -104,9 +116,13 @@ Ative o modo avião e recarregue. Tudo continua funcionando, menos o microfone.
 ### Simulado ou ainda não existe
 
 - Dados fictícios de demonstração.
+- A leitura por regras pode errar em frases que ela não prevê. Por isso todo gasto e toda meta passam pela tela de confirmação.
+- A comparação de preço não sabe o peso do saco nem o fornecedor.
+- A simulação cobre o preço do leite e um gasto a mais ou a menos, não parcelas.
+- É uma meta por produtor, sem histórico das metas anteriores.
 - Não há servidor nem sincronização: **os três perfis precisam usar o mesmo aparelho e navegador**. O que o operador anota num celular não aparece em outro.
 - Não há login nem senha. Quem está com o aparelho vê todos os perfis.
-- O boletim tem aparência de conversa, mas **não é enviado** pelo WhatsApp nem por outro meio.
+- O boletim aparece só na tela e na ficha: **não é enviado** pelo WhatsApp nem por outro meio.
 - Não há leitura automática da foto (OCR).
 - Não há cadastro de novos produtores: são os 8 da demonstração.
 - Erros ficam registrados só no aparelho (tabela `errorLogs`). Não há serviço de monitoramento externo.
@@ -120,6 +136,11 @@ Ative o modo avião e recarregue. Tudo continua funcionando, menos o microfone.
 | Sobra por litro | preço − custo por litro |
 | Semáforo | verde se a sobra for pelo menos 20% do preço; amarelo de 0% a 20%; vermelho se negativa |
 | Sem gastos anotados | não há custo nem semáforo, para não mostrar um verde falso |
+| Aviso de preço | mesmo item e mesma unidade, com 10% ou mais de diferença no preço de cada um em relação à compra anterior do produtor |
+| Meta | sobra da quinzena (receita − gastos) ou custo por litro; a quinzena aberta é mostrada, mas não julgada |
+| Meta falada “por mês” | vira a metade, porque o app conta por quinzena |
+| Simulação | refaz a conta da última quinzena fechada, sem gravar nada |
+| Lembrete | nos 5 últimos dias da quinzena e depois, até o fechamento: tipos de gasto da quinzena anterior que ainda faltam |
 | Média dos vizinhos | ração por litro dos outros produtores; só aparece com pelo menos 3 |
 | Custo médio da associação | soma dos gastos ÷ soma dos litros de quem anotou gastos |
 

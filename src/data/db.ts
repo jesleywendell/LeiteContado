@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
-import type { Closure, CowRecord, Delivery, Expense, Producer, Settings } from '../domain/types';
+import type { Closure, CowRecord, Delivery, Expense, Goal, Producer, Settings } from '../domain/types';
 
 export const SETTINGS_ID = 'app';
 
@@ -18,6 +18,7 @@ export class LeiteDatabase extends Dexie {
   declare expenses: EntityTable<Expense, 'id'>;
   declare cowRecords: EntityTable<CowRecord, 'id'>;
   declare closures: Table<Closure, string>;
+  declare goals: Table<Goal, number>;
   declare settings: Table<StoredSettings, string>;
   declare errorLogs: EntityTable<ErrorLog, 'id'>;
 
@@ -32,6 +33,8 @@ export class LeiteDatabase extends Dexie {
       settings: 'id',
       errorLogs: '++id',
     });
+    // Version 2 only adds a table: what was already recorded on the device stays.
+    this.version(2).stores({ goals: 'producerId' });
   }
 }
 

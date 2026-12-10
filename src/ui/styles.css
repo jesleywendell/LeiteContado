@@ -1,18 +1,27 @@
 @import 'tailwindcss';
+@import '@fontsource/nunito/latin-600.css';
+@import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
+@import '@fontsource/lilita-one/latin-400.css';
 
+/*
+ * Identity: a milk label. Flat urucum, poured milk, round friendly letters.
+ * White text on `marca` only passes contrast when large: keep small text off it.
+ */
 @theme {
-  --color-leite: #1d4e89;
-  --color-leite-escuro: #153a66;
-  --color-leite-claro: #e8eff8;
-  --color-ouro: #e9a200;
-  --color-ouro-claro: #fdf2d6;
-  --color-campo: #2f8f5b;
-  --color-campo-escuro: #1c6340;
-  --color-campo-claro: #e3f2e9;
-  --color-perigo: #a61b12;
-  --color-perigo-claro: #fbe9e7;
-  --color-tinta: #14202e;
-  --color-fundo: #f3f5f8;
+  --color-marca: #f4511e;
+  --color-tinta: #33150a;
+  --color-areia: #faf3ee;
+  --color-pessego: #ffe9df;
+  --color-manteiga: #fff0bd;
+  --color-ouro: #ffc533;
+  --color-campo-claro: #e3f3d8;
+  --color-campo-escuro: #1f6b33;
+  --color-perigo: #b3230f;
+  --color-perigo-claro: #fce4de;
+
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Lilita One', ui-rounded, system-ui, sans-serif;
 
   /* Nothing on screen may be smaller than 18px (the root size below). */
   --text-xs: 1rem;
@@ -24,10 +33,24 @@ html {
 }
 
 body {
-  @apply bg-fundo text-tinta antialiased;
+  @apply bg-white font-semibold text-tinta antialiased;
+}
+
+/* Lilita One has a single weight: never let the browser fake a bolder one. */
+@utility titulo {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+/* The wavy edge of poured milk. Give it the background color of the block above. */
+@utility onda {
+  height: 2rem;
+  flex-shrink: 0;
+  mask: url('/wave.svg') repeat-x top left / 240px 100%;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-ouro);
+  outline: 3px solid var(--color-tinta);
   outline-offset: 2px;
 }

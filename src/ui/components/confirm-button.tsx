@@ -34,7 +34,7 @@ export function ConfirmButton({
   }
 
   return (
-    <div role="group" aria-label={question} className="flex flex-col gap-2 rounded-2xl bg-ouro-claro p-3">
+    <div role="group" aria-label={question} className="flex flex-col gap-2 rounded-3xl bg-manteiga p-4">
       <p className="font-bold">{question}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button

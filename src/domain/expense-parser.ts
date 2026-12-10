@@ -9,9 +9,15 @@ export type ParsedExpense = {
   category: CategoryId;
 };
 
-export type ExpenseParse =
-  | { ok: true; expense: ParsedExpense & { amount: number } }
-  | { ok: false; reason: 'not-understood' | 'missing-amount' | 'many-amounts'; expense: ParsedExpense };
+export type CompleteExpense = ParsedExpense & { amount: number };
+
+export type ExpenseFailure = {
+  ok: false;
+  reason: 'not-understood' | 'missing-amount' | 'many-amounts';
+  expense: ParsedExpense;
+};
+
+export type ExpenseParse = { ok: true; expense: CompleteExpense } | ExpenseFailure;
 
 type Keyword = { words: string[]; label: string; category: CategoryId };
 
@@ -78,6 +84,11 @@ const FILLER_WORDS = new Set([
 /** Above this, a number right before an item name is a price ("150 veterinário"), not a count. */
 const MAX_ITEM_COUNT = 20;
 
+/** Words that may start another expense in the same sentence. */
+const CONNECTORS = new Set(['e', 'mais', 'tambem']);
+/** "e no sal, 40" announces a new amount; "e vermífugo" only lengthens the item list. */
+const PHRASE_OPENERS = new Set(['na', 'no', 'nas', 'nos', 'com', 'de', 'do', 'da', 'em', 'para', 'pra', 'pro', 'o', 'a']);
+
 type Amount = { value: number; isUnitPrice: boolean };
 type Measure = { quantity: number; unit: string | null };
 
@@ -137,6 +148,18 @@ function findMoney(tokens: Token[]): Amount[] {
   });
 }
 
+/** The first value said, as money: "400 reais", "1,80" or "20 centavos". */
+export function spokenValue(tokens: Token[]): number | null {
+  const money = findMoney(tokens)[0];
+  if (money) return money.value;
+
+  const index = tokens.findIndex(({ plain, value }) => value !== null && plain !== 'um' && plain !== 'uma');
+  const value = tokens[index]?.value ?? null;
+  return value !== null && plainAt(tokens, index + 1) === 'centavos' ? value / 100 : value;
+}
+
+export const mentionsExpenseItem = (tokens: Token[]): boolean => findKeyword(tokens) !== undefined;
+
 /** When no currency was said ("ração por 180"), pick the number that reads as a price. */
 function findBarePrices(tokens: Token[]): Amount[] {
   const prices = tokens.flatMap((token, index) => {
@@ -173,9 +196,7 @@ function describeItem(tokens: Token[]): string {
   return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}` : 'Outro gasto';
 }
 
-/** Understands sentences such as "comprei 2 sacos de ração por 180 reais". */
-export function parseExpense(sentence: string): ExpenseParse {
-  const tokens = tokenize(sentence);
+function parseTokens(tokens: Token[]): ExpenseParse {
   const keyword = findKeyword(tokens);
   const measure = tokens.map((_, index) => measureAt(tokens, index)).find((found) => found !== null) ?? null;
   const money = findMoney(tokens);
@@ -193,4 +214,49 @@ export function parseExpense(sentence: string): ExpenseParse {
   if (expense.amount !== null) return { ok: true, expense: { ...expense, amount: expense.amount } };
   const reason = keyword || measure ? 'missing-amount' : 'not-understood';
   return { ok: false, reason, expense };
+}
+
+/** Understands sentences such as "comprei 2 sacos de ração por 180 reais". */
+export function parseExpense(sentence: string): ExpenseParse {
+  return parseTokens(tokenize(sentence));
+}
+
+/** Cuts a sentence before each connector, keeping the connector with what follows it. */
+function clausesOf(sentence: string): Token[][] {
+  return sentence.split(/;|[.,](?=\s)/).flatMap((part) => {
+    const tokens = tokenize(part);
+    const cuts = tokens.flatMap((token, index) => {
+      // "2 sacos e meio" and "45 reais e 50 centavos" are still the same expense.
+      const continuesValue =
+        ['meio', 'meia'].includes(plainAt(tokens, index + 1)) || plainAt(tokens, index + 2) === 'centavos';
+      return index > 0 && CONNECTORS.has(token.plain) && !continuesValue ? [index] : [];
+    });
+    return [0, ...cuts].map((start, position) => tokens.slice(start, cuts[position] ?? tokens.length));
+  });
+}
+
+/**
+ * Both expenses of "ração por 600 reais e 80 de combustível". Empty unless two or
+ * more were said, each with a known item and its own value: when in doubt, the
+ * sentence is read as a single expense.
+ */
+export function splitExpenses(sentence: string): CompleteExpense[] {
+  const expenses: CompleteExpense[] = [];
+  let pending: Token[] = [];
+
+  for (const clause of clausesOf(sentence)) {
+    const isNumberless = clause.every(({ value }) => value === null);
+    const opening = clause.find(({ plain }) => !CONNECTORS.has(plain))?.plain ?? '';
+    if (expenses.length > 0 && pending.length === 0 && isNumberless && !PHRASE_OPENERS.has(opening)) continue;
+
+    pending = [...pending, ...clause];
+    const parsed = parseTokens(pending);
+    if (parsed.ok && mentionsExpenseItem(pending)) {
+      expenses.push(parsed.expense);
+      pending = [];
+    }
+  }
+
+  const leftsAValueOut = pending.some(({ value }) => value !== null);
+  return expenses.length > 1 && !leftsAValueOut ? expenses : [];
 }

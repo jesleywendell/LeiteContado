@@ -33,6 +33,13 @@ export function App() {
   const data = useAppData();
 
   if (route.page === 'inicio') return <HomeScreen />;
-  if (!data) return <p className="p-6 text-center font-bold">Carregando…</p>;
+  if (!data) {
+    return (
+      <p className="titulo flex flex-col items-center gap-3 p-12 text-2xl">
+        <img src="/logo-mark.svg" alt="" className="h-24 w-auto" />
+        Carregando…
+      </p>
+    );
+  }
   return <DataScreen route={route} data={data} />;
 }

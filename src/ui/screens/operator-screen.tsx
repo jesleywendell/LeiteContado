@@ -1,4 +1,4 @@
-import { Check, ClipboardCheck, Minus, Plus, RotateCcw, Trash2, UserRound } from 'lucide-react';
+import { Check, ClipboardCheck, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { addDelivery, closeFortnight, removeDelivery, reopenFortnight } from '../../data/repository';
 import { sumLitres } from '../../domain/calculations';
@@ -8,11 +8,13 @@ import { formatLitres, formatTime, toDateTimeInput, toDayKey } from '../../domai
 import { fortnightLabel, fortnightOf, type FortnightId } from '../../domain/fortnight';
 import { parseDecimal, toDecimalText } from '../../domain/numbers';
 import { Button } from '../components/button';
+import { buttonClasses } from '../components/button-classes';
 import { Card } from '../components/card';
 import { ConfirmButton } from '../components/confirm-button';
 import { CONTROL_CLASSES, Field } from '../components/field';
 import { Notice } from '../components/notice';
 import { Screen } from '../components/screen';
+import { Tally } from '../components/tally';
 import { VoiceInput } from '../components/voice-input';
 import { useAction } from '../hooks/use-action';
 import type { AppData } from '../hooks/use-app-data';
@@ -70,7 +72,7 @@ function DeliveryForm({ data }: { data: AppData }) {
 
   return (
     <>
-      <Card title="Falar a entrega">
+      <Card title="Falar a entrega" tone="pessego">
         <VoiceInput speakLabel="Falar a entrega" example="José entregou 42 litros" onSentence={understand} />
       </Card>
 
@@ -83,7 +85,7 @@ function DeliveryForm({ data }: { data: AppData }) {
                 key={id}
                 variant={id === producerId ? 'primary' : 'secondary'}
                 className="px-2"
-                icon={id === producerId ? Check : UserRound}
+                icon={id === producerId ? Check : undefined}
                 aria-pressed={id === producerId}
                 onClick={() => {
                   setProducerId(id);
@@ -112,7 +114,7 @@ function DeliveryForm({ data }: { data: AppData }) {
               inputMode="decimal"
               value={litresText}
               onChange={(event) => setLitresText(event.target.value)}
-              className={`${CONTROL_CLASSES} min-w-0 text-center text-3xl font-extrabold`}
+              className={`${CONTROL_CLASSES} min-w-0 titulo text-center text-3xl`}
             />
             <Button
               variant="secondary"
@@ -175,7 +177,7 @@ function TodayDeliveries({ data }: { data: AppData }) {
       {deliveries.length === 0 ? (
         <p>Nenhuma entrega anotada hoje.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-slate-300">
+        <ul className="flex flex-col divide-y-2 divide-white">
           {deliveries.map(({ id, producerId, litres, deliveredAt }) => (
             <li key={id} className="flex flex-col gap-2 py-3">
               <div className="flex items-center justify-between gap-3">
@@ -183,7 +185,7 @@ function TodayDeliveries({ data }: { data: AppData }) {
                   <strong>{nameOf(producerId)}</strong>
                   <span>às {formatTime(deliveredAt)}</span>
                 </span>
-                <span className="text-2xl font-extrabold whitespace-nowrap">{formatLitres(litres)}</span>
+                <span className="titulo text-2xl whitespace-nowrap">{formatLitres(litres)}</span>
               </div>
               <div className="self-end">
                 <ConfirmButton
@@ -200,7 +202,15 @@ function TodayDeliveries({ data }: { data: AppData }) {
           ))}
         </ul>
       )}
-      <p className="text-xl font-extrabold">Total de hoje: {formatLitres(sumLitres(deliveries))}</p>
+      <div className="flex flex-col gap-2 rounded-3xl bg-manteiga p-4">
+        <p className="titulo text-xl">Total de hoje: {formatLitres(sumLitres(deliveries))}</p>
+        <Tally count={deliveries.length} />
+        {deliveries.length > 0 && (
+          <p>
+            {deliveries.length} {deliveries.length === 1 ? 'entrega' : 'entregas'} hoje
+          </p>
+        )}
+      </div>
       {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
     </Card>
   );
@@ -243,7 +253,7 @@ function FortnightClosing({ data }: { data: AppData }) {
           </Notice>
           <a
             href={toHash({ page: 'produtores' })}
-            className="flex min-h-14 items-center justify-center rounded-2xl bg-campo-escuro px-4 font-bold text-white"
+            className={buttonClasses('success')}
           >
             Ver os boletins
           </a>

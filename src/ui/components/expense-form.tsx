@@ -25,8 +25,9 @@ export const EMPTY_DRAFT: ExpenseDraft = {
 
 type ExpenseFormProps = {
   producerId: number;
+  title?: string;
   draft: ExpenseDraft;
-  onSaved: () => void;
+  onSaved: (expenseId: number) => void;
   onCancel: () => void;
 };
 
@@ -38,7 +39,13 @@ function toTimestamp(day: string): number {
 
 const isCategory = (value: string): value is CategoryId => (CATEGORY_IDS as readonly string[]).includes(value);
 
-export function ExpenseForm({ producerId, draft, onSaved, onCancel }: ExpenseFormProps) {
+export function ExpenseForm({
+  producerId,
+  title = 'Confira antes de salvar',
+  draft,
+  onSaved,
+  onCancel,
+}: ExpenseFormProps) {
   const [item, setItem] = useState(draft.item);
   const [category, setCategory] = useState(draft.category);
   const [quantityText, setQuantityText] = useState(toDecimalText(draft.quantity));
@@ -48,26 +55,30 @@ export function ExpenseForm({ producerId, draft, onSaved, onCancel }: ExpenseFor
   const { errorMessage, run } = useAction();
   const categoryId = useId();
 
-  useEffect(() => window.scrollTo(0, 0), []);
+  // Braces matter: recent browsers return a Promise from scrolling, which React would call on unmount.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   async function save() {
-    const saved = await run(() =>
-      addExpense({
-        producerId,
-        item: item.trim(),
-        category,
-        quantity: parseDecimal(quantityText),
-        unit: draft.unit,
-        amount: parseDecimal(amountText) ?? 0,
-        spentAt: toTimestamp(day),
-        photo,
-      }),
+    await run(async () =>
+      onSaved(
+        await addExpense({
+          producerId,
+          item: item.trim(),
+          category,
+          quantity: parseDecimal(quantityText),
+          unit: draft.unit,
+          amount: parseDecimal(amountText) ?? 0,
+          spentAt: toTimestamp(day),
+          photo,
+        }),
+      ),
     );
-    if (saved) onSaved();
   }
 
   return (
-    <Card title="Confira antes de salvar">
+    <Card title={title}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {

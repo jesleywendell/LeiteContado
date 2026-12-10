@@ -2,16 +2,19 @@ import { Mic, Send, Square } from 'lucide-react';
 import { useCallback, useId, useState } from 'react';
 import { useSpeechRecognition } from '../hooks/use-speech-recognition';
 import { Button } from './button';
+import { CONTROL_CLASSES } from './field';
 import { Notice } from './notice';
 
 type VoiceInputProps = {
   speakLabel: string;
   example: string;
+  /** What else can be said, besides the example. */
+  hint?: string;
   /** Called with what was spoken or typed. */
   onSentence: (sentence: string) => void;
 };
 
-export function VoiceInput({ speakLabel, example, onSentence }: VoiceInputProps) {
+export function VoiceInput({ speakLabel, example, hint, onSentence }: VoiceInputProps) {
   const [text, setText] = useState('');
   const fieldId = useId();
 
@@ -22,7 +25,7 @@ export function VoiceInput({ speakLabel, example, onSentence }: VoiceInputProps)
     },
     [onSentence],
   );
-  const { isListening, errorMessage, start, stop } = useSpeechRecognition(handleTranscript);
+  const { isListening, heardSoFar, errorMessage, start, stop } = useSpeechRecognition(handleTranscript);
 
   return (
     <div className="flex flex-col gap-3">
@@ -34,9 +37,15 @@ export function VoiceInput({ speakLabel, example, onSentence }: VoiceInputProps)
       >
         {isListening ? 'Ouvindo… toque para parar' : speakLabel}
       </Button>
+      {isListening && (
+        <p aria-live="polite" className="text-xl font-bold">
+          {heardSoFar ? `“${heardSoFar}”` : 'Pode falar…'}
+        </p>
+      )}
       <p>
         Fale assim: <strong>“{example}”</strong>. Para falar é preciso internet; o resto funciona sem.
       </p>
+      {hint && <p>{hint}</p>}
       {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
 
       <form
@@ -54,7 +63,7 @@ export function VoiceInput({ speakLabel, example, onSentence }: VoiceInputProps)
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={example}
-          className="min-h-14 rounded-2xl border-2 border-slate-500 bg-white px-4"
+          className={CONTROL_CLASSES}
         />
         <Button type="submit" variant="secondary" icon={Send} disabled={!text.trim()}>
           Entender o que escrevi

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { Bulletin } from '../../domain/bulletin';
 import { formatLitres, formatMoney } from '../../domain/format';
 import { fortnightLabel } from '../../domain/fortnight';
-import { CATEGORY_IDS, CATEGORY_LABELS } from '../../domain/types';
+import { describeProgress, goalTitle } from '../../domain/goal';
+import { CATEGORY_IDS, CATEGORY_LABELS, type Goal } from '../../domain/types';
 import { chooseTip } from '../../domain/tip';
 import { Button } from './button';
 import { Semaphore } from './semaphore';
@@ -19,6 +20,7 @@ type PrintedSheetProps = {
   bulletin: Bulletin;
   producerName: string;
   associationName: string;
+  goal: Goal | null;
 };
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -27,12 +29,12 @@ function Row({ label, value }: { label: string; value: string }) {
       <th scope="row" className="py-1 pr-3 text-left font-normal">
         {label}
       </th>
-      <td className="py-1 text-right text-xl font-extrabold whitespace-nowrap">{value}</td>
+      <td className="titulo py-1 text-right text-xl whitespace-nowrap">{value}</td>
     </tr>
   );
 }
 
-export function PrintedSheet({ bulletin, producerName, associationName }: PrintedSheetProps) {
+export function PrintedSheet({ bulletin, producerName, associationName, goal }: PrintedSheetProps) {
   const [paper, setPaper] = useState<Paper>('A5');
   const { litres, revenue, totalExpenses, costPerLitre, marginPerLitre, status, neighborsRationPerLitre } = bulletin;
   const money = (value: number | null) => (value === null ? '—' : formatMoney(value));
@@ -62,16 +64,16 @@ export function PrintedSheet({ bulletin, producerName, associationName }: Printe
 
       <article
         aria-label="Ficha impressa"
-        className="flex flex-col gap-3 rounded-2xl border-2 border-tinta bg-white p-4 print:rounded-none print:border-0 print:p-0"
+        className="flex flex-col gap-3 rounded-[1.75rem] border-2 border-tinta/20 p-5 print:rounded-none print:border-0 print:p-0"
       >
-        <header className="flex flex-col gap-1 border-b-4 border-leite pb-2">
-          <img src="/logo.svg" alt="Leite Contado" className="h-12 w-auto self-start" />
+        <header className="flex flex-col gap-1 border-b-4 border-marca pb-3">
+          <img src="/logo.svg" alt="Leite Contado" className="h-16 w-auto self-start" />
           <p>{associationName}</p>
           <p className="font-bold">Dados de demonstração</p>
         </header>
 
         <div>
-          <h2 className="text-2xl font-extrabold">{producerName}</h2>
+          <h2 className="titulo text-3xl">{producerName}</h2>
           <p>
             Boletim do leite · {fortnightLabel(bulletin.fortnightId)}
             {bulletin.isClosed ? '' : ' (em andamento)'}
@@ -96,8 +98,13 @@ export function PrintedSheet({ bulletin, producerName, associationName }: Printe
           </tbody>
         </table>
 
-        <div className="rounded-2xl border-2 border-tinta p-3">
-          <p className="font-extrabold">Dica</p>
+        <div className="rounded-3xl border-2 border-tinta p-4">
+          {goal && (
+            <p className="mb-2">
+              <strong>Meta: {goalTitle(goal)}.</strong> {describeProgress(goal, bulletin)}
+            </p>
+          )}
+          <p className="titulo">Dica</p>
           <p>{chooseTip(bulletin).text}</p>
         </div>
       </article>

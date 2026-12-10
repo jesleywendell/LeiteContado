@@ -1,6 +1,14 @@
 import { fortnightOf, type FortnightId } from '../domain/fortnight';
 import { toPlain } from '../domain/numbers';
-import { UserError, type CowRecord, type Delivery, type Expense, type NewRecord, type Settings } from '../domain/types';
+import {
+  UserError,
+  type CowRecord,
+  type Delivery,
+  type Expense,
+  type Goal,
+  type NewRecord,
+  type Settings,
+} from '../domain/types';
 import { db, SETTINGS_ID } from './db';
 
 export const MAX_LITRES_PER_DELIVERY = 200;
@@ -39,6 +47,16 @@ export async function addExpense(expense: NewRecord<Expense>): Promise<number> {
 
 export async function removeExpense(id: number): Promise<void> {
   await db.expenses.delete(id);
+}
+
+/** One goal per producer: saving again replaces it. */
+export async function saveGoal(goal: Goal): Promise<void> {
+  if (!(goal.target > 0)) throw new UserError('Diga o valor da meta. Precisa ser maior que zero.');
+  await db.goals.put(goal);
+}
+
+export async function removeGoal(producerId: number): Promise<void> {
+  await db.goals.delete(producerId);
 }
 
 export async function closeFortnight(fortnightId: FortnightId, now = Date.now()): Promise<void> {

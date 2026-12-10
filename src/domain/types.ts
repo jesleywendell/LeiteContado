@@ -42,6 +42,16 @@ export type Expense = {
   photo: Blob | null;
 };
 
+/** What the producer wants to reach in a fortnight: money left over, or a cheaper litre. */
+export type GoalKind = 'sobra' | 'custo';
+
+export type Goal = {
+  producerId: number;
+  kind: GoalKind;
+  /** Reais: the least left over, or the most one litre may cost. */
+  target: number;
+};
+
 export type Settings = {
   associationName: string;
   pricePerLitre: number;

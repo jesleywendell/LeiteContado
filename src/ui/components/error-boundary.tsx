@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return (
       <main role="alert" className="mx-auto flex max-w-xl flex-col gap-4 p-6 text-center">
-        <h1 className="text-2xl font-extrabold">Alguma coisa deu errado</h1>
+        <h1 className="titulo text-3xl">Alguma coisa deu errado</h1>
         <p>O que já foi anotado continua guardado.</p>
         <Button
           onClick={() => {

@@ -1,4 +1,4 @@
-import { Download, Droplet, TrendingUp, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { buildAssociationSummary, type AssociationSummary, type SemaphoreKey } from '../../domain/association';
 import { latestPayment, listFortnights } from '../../domain/closing';
@@ -11,20 +11,18 @@ import { FortnightSelect } from '../components/fortnight-select';
 import { Screen } from '../components/screen';
 import { SettingsForm } from '../components/settings-form';
 import { STATUS_STYLES } from '../components/status';
+import { Tally } from '../components/tally';
 import type { AppData } from '../hooks/use-app-data';
 
 const STATUS_ORDER: readonly SemaphoreKey[] = ['verde', 'amarelo', 'vermelho', 'sem-dados'];
 
 const moneyOrDash = (value: number | null): string => (value === null ? '—' : formatMoney(value));
 
-function StatTile({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
+function Score({ label, value, className }: { label: string; value: string; className: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-3xl border border-slate-300 bg-white p-4">
-      <span className="flex items-center gap-2">
-        <Icon aria-hidden className="size-6 shrink-0 text-leite" />
-        {label}
-      </span>
-      <strong className="text-3xl">{value}</strong>
+    <div className={`flex flex-col justify-between gap-1 rounded-[1.75rem] p-4 ${className}`}>
+      <dt>{label}</dt>
+      <dd className="titulo text-3xl">{value}</dd>
     </div>
   );
 }
@@ -36,26 +34,26 @@ function SemaphoreDistribution({ counts }: { counts: AssociationSummary['statusC
 
   return (
     <>
-      <div aria-hidden className="flex h-8 gap-0.5 overflow-hidden rounded-lg">
-        {present.map((status) => (
-          <div key={status} className={STATUS_STYLES[status].fill} style={{ flexGrow: counts[status] }} />
-        ))}
-      </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y-2 divide-white">
         {present.map((status) => {
-          const { title, meaning, icon: Icon, className } = STATUS_STYLES[status];
+          const { title, meaning, icon: Icon, className, ink } = STATUS_STYLES[status];
 
           return (
-            <li key={status} className="flex items-center gap-3">
-              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${className}`}>
-                <Icon aria-hidden className="size-6" />
-              </span>
-              <span>
-                <strong>{title}</strong> ({meaning.toLowerCase()})
-              </span>
-              <strong className="ml-auto whitespace-nowrap">
-                {counts[status]} {counts[status] === 1 ? 'produtor' : 'produtores'}
-              </strong>
+            <li key={status} className="flex flex-col gap-2 py-3">
+              <div className="flex items-center gap-3">
+                <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${className}`}>
+                  <Icon aria-hidden className="size-6" />
+                </span>
+                <span>
+                  <strong>{title}</strong> ({meaning.toLowerCase()})
+                </span>
+                <strong className="ml-auto whitespace-nowrap">
+                  {counts[status]} {counts[status] === 1 ? 'produtor' : 'produtores'}
+                </strong>
+              </div>
+              <div className={`pl-13 ${ink}`}>
+                <Tally count={counts[status]} />
+              </div>
             </li>
           );
         })}
@@ -90,12 +88,12 @@ export function PanelScreen({ data }: { data: AppData }) {
         onChange={setChosen}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <StatTile label="Leite no tanque" value={formatLitres(summary.totalLitres)} icon={Droplet} />
-        <StatTile label="Produtores ativos" value={String(summary.activeProducers)} icon={Users} />
-        <StatTile label="Custo médio por litro" value={moneyOrDash(summary.averageCostPerLitre)} icon={Wallet} />
-        <StatTile label="Sobra média por litro" value={moneyOrDash(summary.averageMarginPerLitre)} icon={TrendingUp} />
-      </div>
+      <dl className="grid grid-cols-2 gap-3">
+        <Score label="Leite no tanque" value={formatLitres(summary.totalLitres)} className="bg-pessego" />
+        <Score label="Produtores ativos" value={String(summary.activeProducers)} className="bg-manteiga" />
+        <Score label="Custo médio por litro" value={moneyOrDash(summary.averageCostPerLitre)} className="bg-areia" />
+        <Score label="Sobra média por litro" value={moneyOrDash(summary.averageMarginPerLitre)} className="bg-campo-claro" />
+      </dl>
 
       <Card title="Produtores por sinal do semáforo">
         <SemaphoreDistribution counts={summary.statusCounts} />

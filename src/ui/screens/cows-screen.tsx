@@ -24,8 +24,8 @@ function CowRow({ record, biggest }: { record: CowRecord; biggest: number }) {
   return (
     <li className="flex flex-col gap-2 py-3">
       <p className="flex justify-between gap-3">
-        <strong className="text-xl">{cowName}</strong>
-        <strong className="text-xl">{formatLitres(litres)}</strong>
+        <strong className="titulo text-xl">{cowName}</strong>
+        <strong className="titulo text-xl">{formatLitres(litres)}</strong>
       </p>
       <Bar share={biggest > 0 ? litres / biggest : 0} />
       <div className="flex items-end justify-between gap-2">
@@ -103,7 +103,7 @@ export function CowsScreen({ data, producer }: { data: AppData; producer: Produc
         </select>
       </div>
 
-      <Card title="Anotar uma vaca">
+      <Card title="Anotar uma vaca" tone="pessego">
         <VoiceInput
           speakLabel="Falar o leite da vaca"
           example="Mimosa, 3 litros"
@@ -115,7 +115,7 @@ export function CowsScreen({ data, producer }: { data: AppData; producer: Produc
       </Card>
 
       {tip && (
-        <div className="flex gap-3 rounded-3xl border-2 border-ouro bg-ouro-claro p-4">
+        <div className="flex gap-3 rounded-[1.75rem] bg-manteiga p-5">
           <Lightbulb aria-hidden className="mt-1 size-8 shrink-0" />
           <p className="text-xl font-bold">{tip}</p>
         </div>
@@ -125,7 +125,7 @@ export function CowsScreen({ data, producer }: { data: AppData; producer: Produc
         {records.length === 0 ? (
           <p>Nenhuma vaca anotada neste dia.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-slate-300">
+          <ul className="flex flex-col divide-y-2 divide-white">
             {records.map((record) => (
               <CowRow key={record.id} record={record} biggest={biggest} />
             ))}

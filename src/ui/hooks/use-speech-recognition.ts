@@ -41,6 +41,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   'audio-capture': MESSAGES.noMicrophone,
 };
 
+/** The browser listens once per page, so a session can outlive the component that opened it. */
+let openSession: Recognition | null = null;
+
 function findRecognition(): RecognitionConstructor | undefined {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
 }
@@ -54,9 +57,25 @@ function blockedReason(): string | null {
 export function useSpeechRecognition(onTranscript: (transcript: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  /** What the browser has understood so far in the sentence being spoken. */
+  const [heardSoFar, setHeardSoFar] = useState('');
   const recognitionRef = useRef<Recognition | null>(null);
+  /** True once the session was asked to stop and is closing by itself. */
+  const isStoppingRef = useRef(false);
 
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  // Aborting a session that is already closing can leave the browser deaf to the next one.
+  useEffect(
+    () => () => {
+      const recognition = recognitionRef.current;
+      if (!recognition) return;
+      // Nothing said on a screen the person has left may be saved.
+      recognition.onresult = null;
+      recognition.onend = null;
+      if (openSession === recognition) openSession = null;
+      if (!isStoppingRef.current) recognition.abort();
+    },
+    [],
+  );
 
   const start = useCallback(() => {
     const blocked = blockedReason();
@@ -67,19 +86,46 @@ export function useSpeechRecognition(onTranscript: (transcript: string) => void)
     const recognition = new RecognitionClass();
     recognition.lang = 'pt-BR';
     recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognition.maxAlternatives = 1;
+    let heard = '';
+    let wasAnswered = false;
     recognition.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript;
-      if (transcript) onTranscript(transcript);
+      const results = Array.from(event.results);
+      heard = results.map((result) => result[0]?.transcript ?? '').join('').trim();
+      if (wasAnswered || !heard) return;
+      if (!results.every((result) => result.isFinal)) {
+        setHeardSoFar(heard);
+        return;
+      }
+      wasAnswered = true;
+      // Release the microphone now: the answer may remove this component from the screen.
+      isStoppingRef.current = true;
+      recognition.stop();
+      onTranscript(heard);
     };
     recognition.onerror = ({ error }) => {
-      if (error !== 'aborted') setErrorMessage(ERROR_MESSAGES[error] ?? MESSAGES.failed);
+      if (error === 'aborted') return;
+      wasAnswered = true;
+      setErrorMessage(ERROR_MESSAGES[error] ?? MESSAGES.failed);
     };
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => {
+      if (openSession !== recognition) return;
+      openSession = null;
+      setIsListening(false);
+      setHeardSoFar('');
+      if (wasAnswered) return;
+      // Safari is slow to settle on a sentence and may end without doing it.
+      if (heard) onTranscript(heard);
+      // A session that ends without a word or an error would look like a dead button.
+      else setErrorMessage(isStoppingRef.current ? MESSAGES.silence : MESSAGES.failed);
+    };
 
-    recognitionRef.current?.abort();
+    setHeardSoFar('');
+    openSession?.abort();
+    openSession = recognition;
     recognitionRef.current = recognition;
+    isStoppingRef.current = false;
     try {
       recognition.start();
       setIsListening(true);
@@ -89,7 +135,10 @@ export function useSpeechRecognition(onTranscript: (transcript: string) => void)
     }
   }, [onTranscript]);
 
-  const stop = useCallback(() => recognitionRef.current?.stop(), []);
+  const stop = useCallback(() => {
+    isStoppingRef.current = true;
+    recognitionRef.current?.stop();
+  }, []);
 
-  return { isListening, errorMessage, start, stop };
+  return { isListening, heardSoFar, errorMessage, start, stop };
 }

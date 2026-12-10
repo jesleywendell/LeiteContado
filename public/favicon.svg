@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Leite Contado"><rect width="512" height="512" rx="96" fill="#F4511E"/>
+     <g transform="translate(72.53333333333333 35.84) scale(3.6693333333333333)"><g>
+    <path fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" d="M37 22C22 22 17 31 19 45M63 22c15 0 20 9 18 23"/>
+    <rect x="43" y="2" width="14" height="9" rx="3" fill="#FFFFFF"/>
+    <rect x="32" y="8" width="36" height="11" rx="3.5" fill="#FFFFFF"/>
+    <path fill="#FFFFFF" d="M38 17h24v13c0 6 22 11 22 27v52a9 9 0 0 1-9 9H25a9 9 0 0 1-9-9V57c0-16 22-21 22-27Z"/>
+    <path fill="none" stroke="#F4511E" stroke-width="6.5" stroke-linecap="round" d="M32.5 61.500 31.500 99M29 63.500 69 62M68 60.500 69.500 98M30.500 97 71 96"/>
+    <path fill="none" stroke="#FFD23F" stroke-width="7" stroke-linecap="round" d="M25 106 76 54"/>
+  </g></g></svg>

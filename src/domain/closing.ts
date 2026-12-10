@@ -1,5 +1,28 @@
-import { fortnightOf, type FortnightId } from './fortnight';
-import type { Closure, Delivery, Expense } from './types';
+import { fortnightOf, fortnightRange, previousFortnight, type FortnightId } from './fortnight';
+import { CATEGORY_IDS, type CategoryId, type Closure, type Delivery, type Expense } from './types';
+
+/** In the last days of a fortnight, there is still time to remember what was not recorded. */
+export const REMINDER_DAYS = 5;
+
+const DAY_MS = 86_400_000;
+
+export function isNearClosing(fortnightId: FortnightId, now: number): boolean {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const daysAfterToday = Math.round((fortnightRange(fortnightId).end.getTime() - today) / DAY_MS) - 1;
+  return daysAfterToday <= REMINDER_DAYS;
+}
+
+/** What one producer recorded in the previous fortnight and not yet in this one. */
+export function forgottenCategories(
+  expenses: readonly Pick<Expense, 'category' | 'spentAt'>[],
+  fortnightId: FortnightId,
+): CategoryId[] {
+  const recordedIn = (id: FortnightId) =>
+    new Set(expenses.filter(({ spentAt }) => fortnightOf(spentAt) === id).map(({ category }) => category));
+  const before = recordedIn(previousFortnight(fortnightId));
+  const now = recordedIn(fortnightId);
+  return CATEGORY_IDS.filter((category) => before.has(category) && !now.has(category));
+}
 
 /**
  * The oldest fortnight that has milk and is still open: on the 16th, the one that

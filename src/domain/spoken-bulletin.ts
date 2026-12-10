@@ -1,7 +1,9 @@
 import type { Bulletin } from './bulletin';
 import { fortnightLabel } from './fortnight';
 import { formatNumber } from './format';
+import { describeProgress, goalTitle } from './goal';
 import { chooseTip } from './tip';
+import type { Goal } from './types';
 
 const WHOLE = new Intl.NumberFormat('pt-BR');
 
@@ -24,8 +26,15 @@ export function moneyToSpeech(value: number): string {
   return parts.filter(Boolean).join(' e ');
 }
 
+/** Rewrites every "R$ 1,86" of a sentence, so the voice says what the screen shows. */
+export function speakAmounts(text: string): string {
+  return text.replace(/R\$\s*([\d.]+,\d{2})/g, (_, amount: string) =>
+    moneyToSpeech(Number(amount.replaceAll('.', '').replace(',', '.'))),
+  );
+}
+
 /** The bulletin as short sentences, ready for a voice to read. */
-export function buildSpokenBulletin(bulletin: Bulletin, producerName: string): string[] {
+export function buildSpokenBulletin(bulletin: Bulletin, producerName: string, goal: Goal | null = null): string[] {
   const { litres, revenue, totalExpenses, costPerLitre, marginPerLitre, status, fortnightId, isClosed } = bulletin;
   const firstName = producerName.split(' ')[0] ?? producerName;
 
@@ -44,8 +53,7 @@ export function buildSpokenBulletin(bulletin: Bulletin, producerName: string): s
     `${isClosed ? 'Você recebe' : 'Até agora, você tem a receber'} ${moneyToSpeech(revenue)}.`,
     `Você anotou ${moneyToSpeech(totalExpenses)} de gastos.`,
     ...result,
-    `Dica: ${chooseTip(bulletin).text.replace(/R\$\s*([\d.]+,\d{2})/g, (_, amount: string) =>
-      moneyToSpeech(Number(amount.replaceAll('.', '').replace(',', '.'))),
-    )}`,
+    ...(goal ? [`Sua meta é ${goalTitle(goal)}.`, describeProgress(goal, bulletin)].map(speakAmounts) : []),
+    `Dica: ${speakAmounts(chooseTip(bulletin).text)}`,
   ];
 }

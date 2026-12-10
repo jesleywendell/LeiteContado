@@ -28,8 +28,8 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   }
 
   return (
-    <details className="rounded-3xl border border-slate-300 bg-white p-4">
-      <summary className="flex min-h-14 cursor-pointer items-center gap-2 text-xl font-extrabold">
+    <details className="rounded-[1.75rem] bg-areia p-5">
+      <summary className="titulo flex min-h-14 cursor-pointer items-center gap-2 text-2xl">
         <SettingsIcon aria-hidden className="size-6" />
         Ajustes: preço do leite e semáforo
       </summary>
