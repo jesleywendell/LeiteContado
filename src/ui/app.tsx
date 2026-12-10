@@ -1,6 +1,7 @@
 import { useAppData, type AppData } from './hooks/use-app-data';
 import { useRoute, type Route } from './navigation';
 import { BulletinScreen } from './screens/bulletin-screen';
+import { CowsScreen } from './screens/cows-screen';
 import { HomeScreen } from './screens/home-screen';
 import { OperatorScreen } from './screens/operator-screen';
 import { PanelScreen } from './screens/panel-screen';
@@ -21,6 +22,7 @@ function DataScreen({ route, data }: { route: Exclude<Route, { page: 'inicio' }>
       const producer = data.producers.find(({ id }) => id === route.producerId);
       if (!producer) return <ProducerPickerScreen data={data} />;
       if (route.page === 'boletim') return <BulletinScreen key={producer.id} data={data} producer={producer} />;
+      if (route.page === 'vacas') return <CowsScreen key={producer.id} data={data} producer={producer} />;
       return <ProducerScreen key={producer.id} data={data} producer={producer} />;
     }
   }

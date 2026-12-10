@@ -1,4 +1,4 @@
-import { Image, PencilLine, Trash2, Newspaper } from 'lucide-react';
+import { Image, Milk, Newspaper, PencilLine, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { removeExpense } from '../../data/repository';
 import { parseExpense, type ExpenseParse } from '../../domain/expense-parser';
@@ -134,6 +134,14 @@ export function ProducerScreen({ data, producer }: { data: AppData; producer: Pr
             )}
             <PhotoPicker label="Foto da nota" onPick={(photo) => openForm({ ...EMPTY_DRAFT, photo })} />
           </Card>
+
+          <a
+            href={toHash({ page: 'vacas', producerId: producer.id })}
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-leite bg-white px-4 font-bold text-leite"
+          >
+            <Milk aria-hidden className="size-6 shrink-0" />
+            Dia de controle das vacas
+          </a>
 
           <Card title="Gastos anotados">
             {expenses.length === 0 ? (

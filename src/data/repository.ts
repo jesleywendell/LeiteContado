@@ -1,8 +1,10 @@
 import { fortnightOf, type FortnightId } from '../domain/fortnight';
-import { UserError, type Delivery, type Expense, type NewRecord, type Settings } from '../domain/types';
+import { toPlain } from '../domain/numbers';
+import { UserError, type CowRecord, type Delivery, type Expense, type NewRecord, type Settings } from '../domain/types';
 import { db, SETTINGS_ID } from './db';
 
 export const MAX_LITRES_PER_DELIVERY = 200;
+export const MAX_LITRES_PER_COW = 60;
 
 async function ensureOpen(timestamp: number): Promise<void> {
   if (await db.closures.get(fortnightOf(timestamp))) {
@@ -60,4 +62,32 @@ export async function updateSettings(
     throw new UserError('Confira o semáforo: o verde precisa ser maior que o amarelo, até 100%.');
   }
   await db.settings.update(SETTINGS_ID, changes);
+}
+
+/** Saying a cow's name again on the same day corrects her record. */
+export async function saveCowRecords(records: NewRecord<CowRecord>[]): Promise<void> {
+  if (records.some(({ litres }) => !(litres >= 0 && litres <= MAX_LITRES_PER_COW))) {
+    throw new UserError(`Confira os litros. Cada vaca vai até ${MAX_LITRES_PER_COW} litros.`);
+  }
+  await db.transaction('rw', db.cowRecords, async () => {
+    for (const record of records) {
+      const existing = await db.cowRecords
+        .where('producerId')
+        .equals(record.producerId)
+        .filter((stored) => stored.date === record.date && toPlain(stored.cowName) === toPlain(record.cowName))
+        .first();
+
+      if (!existing) await db.cowRecords.add(record);
+      else await db.cowRecords.put({ ...record, id: existing.id, rationKg: record.rationKg ?? existing.rationKg });
+    }
+  });
+}
+
+export async function updateCowRation(id: number, rationKg: number | null): Promise<void> {
+  if (rationKg !== null && !(rationKg >= 0)) throw new UserError('A ração não pode ser menor que zero.');
+  await db.cowRecords.update(id, { rationKg });
+}
+
+export async function removeCowRecord(id: number): Promise<void> {
+  await db.cowRecords.delete(id);
 }
