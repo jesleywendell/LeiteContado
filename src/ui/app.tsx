@@ -3,6 +3,7 @@ import { useRoute, type Route } from './navigation';
 import { BulletinScreen } from './screens/bulletin-screen';
 import { HomeScreen } from './screens/home-screen';
 import { OperatorScreen } from './screens/operator-screen';
+import { PanelScreen } from './screens/panel-screen';
 import { ProducerPickerScreen } from './screens/producer-picker-screen';
 import { ProducerScreen } from './screens/producer-screen';
 
@@ -11,8 +12,9 @@ function DataScreen({ route, data }: { route: Exclude<Route, { page: 'inicio' }>
     case 'operador':
       return <OperatorScreen data={data} />;
     case 'produtores':
-    case 'painel':
       return <ProducerPickerScreen data={data} />;
+    case 'painel':
+      return <PanelScreen data={data} />;
     case 'produtor':
     case 'boletim':
     case 'vacas': {

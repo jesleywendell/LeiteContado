@@ -51,6 +51,13 @@ export async function reopenFortnight(fortnightId: FortnightId): Promise<void> {
   await db.closures.delete(fortnightId);
 }
 
-export async function updateSettings(changes: Partial<Settings>): Promise<void> {
+export async function updateSettings(
+  changes: Pick<Settings, 'pricePerLitre' | 'greenMarginRatio' | 'yellowMarginRatio'>,
+): Promise<void> {
+  const { pricePerLitre, greenMarginRatio, yellowMarginRatio } = changes;
+  if (!(pricePerLitre > 0)) throw new UserError('O preço do litro precisa ser maior que zero.');
+  if (!(greenMarginRatio <= 1 && yellowMarginRatio >= -1 && greenMarginRatio >= yellowMarginRatio)) {
+    throw new UserError('Confira o semáforo: o verde precisa ser maior que o amarelo, até 100%.');
+  }
   await db.settings.update(SETTINGS_ID, changes);
 }
