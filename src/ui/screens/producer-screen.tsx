@@ -1,4 +1,4 @@
-import { Image, PencilLine, Trash2 } from 'lucide-react';
+import { Image, PencilLine, Trash2, Newspaper } from 'lucide-react';
 import { useState } from 'react';
 import { removeExpense } from '../../data/repository';
 import { parseExpense, type ExpenseParse } from '../../domain/expense-parser';
@@ -15,6 +15,7 @@ import { Screen } from '../components/screen';
 import { VoiceInput } from '../components/voice-input';
 import { useAction } from '../hooks/use-action';
 import type { AppData } from '../hooks/use-app-data';
+import { toHash } from '../navigation';
 
 type Failure = Extract<ExpenseParse, { ok: false }>;
 
@@ -106,6 +107,13 @@ export function ProducerScreen({ data, producer }: { data: AppData; producer: Pr
       ) : (
         <>
           {wasSaved && <Notice tone="success">Gasto salvo.</Notice>}
+          <a
+            href={toHash({ page: 'boletim', producerId: producer.id })}
+            className="flex min-h-20 items-center justify-center gap-3 rounded-2xl bg-campo-escuro px-4 text-xl font-extrabold text-white"
+          >
+            <Newspaper aria-hidden className="size-8 shrink-0" />
+            Ver meu boletim do leite
+          </a>
           <Card title="Registrar um gasto">
             <VoiceInput
               speakLabel="Falar um gasto"
