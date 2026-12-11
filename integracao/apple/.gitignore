@@ -1,0 +1,6 @@
+# Gerados pelo XcodeGen
+*.xcodeproj/
+Phone/Info.plist
+Watch/Info.plist
+xcuserdata/
+DerivedData/
