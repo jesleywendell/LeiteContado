@@ -1,0 +1,12 @@
+{
+  "name": "leite-contado-integracao",
+  "private": true,
+  "type": "module",
+  "description": "Relógio → iPhone → web: relay, cliente web e apps Apple do Leite Contado",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "relay": "node relay/server.ts",
+    "test": "node --test \"**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
