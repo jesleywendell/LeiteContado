@@ -1,4 +1,5 @@
-import { toPlain, tokenize, type Token } from './numbers';
+import { MONEY_AFTER, toPlain, tokenize, type Token } from './numbers';
+import { takeSpokenDay } from './spoken-day';
 import type { CategoryId } from './types';
 
 export type ParsedExpense = {
@@ -7,6 +8,8 @@ export type ParsedExpense = {
   unit: string | null;
   amount: number | null;
   category: CategoryId;
+  /** The day said, as YYYY-MM-DD. Null when none was said, which means today. */
+  day: string | null;
 };
 
 export type CompleteExpense = ParsedExpense & { amount: number };
@@ -71,7 +74,6 @@ const UNIT_WORDS = new Set(
   ),
 );
 
-const MONEY_AFTER = new Set(['reais', 'real', 'conto', 'contos', 'pila', 'pilas']);
 const PRICE_BEFORE = new Set(['por', 'a', 'deu', 'custou', 'custaram', 'foi', 'paguei', 'gastei', 'pagamos', 'gastamos']);
 const FILLER_WORDS = new Set([
   ...PRICE_BEFORE,
@@ -196,7 +198,8 @@ function describeItem(tokens: Token[]): string {
   return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}` : 'Outro gasto';
 }
 
-function parseTokens(tokens: Token[]): ExpenseParse {
+function parseTokens(spoken: Token[], now: number): ExpenseParse {
+  const { day, rest: tokens } = takeSpokenDay(spoken, now);
   const keyword = findKeyword(tokens);
   const measure = tokens.map((_, index) => measureAt(tokens, index)).find((found) => found !== null) ?? null;
   const money = findMoney(tokens);
@@ -208,6 +211,7 @@ function parseTokens(tokens: Token[]): ExpenseParse {
     unit: measure?.unit ?? null,
     amount: typeof amount === 'number' && amount > 0 ? amount : null,
     category: keyword?.category ?? 'outros',
+    day,
   };
 
   if (amount === 'many') return { ok: false, reason: 'many-amounts', expense };
@@ -216,9 +220,9 @@ function parseTokens(tokens: Token[]): ExpenseParse {
   return { ok: false, reason, expense };
 }
 
-/** Understands sentences such as "comprei 2 sacos de ração por 180 reais". */
-export function parseExpense(sentence: string): ExpenseParse {
-  return parseTokens(tokenize(sentence));
+/** Understands sentences such as "ontem comprei 2 sacos de ração por 180 reais". */
+export function parseExpense(sentence: string, now = Date.now()): ExpenseParse {
+  return parseTokens(tokenize(sentence), now);
 }
 
 /** Cuts a sentence before each connector, keeping the connector with what follows it. */
@@ -240,23 +244,35 @@ function clausesOf(sentence: string): Token[][] {
  * more were said, each with a known item and its own value: when in doubt, the
  * sentence is read as a single expense.
  */
-export function splitExpenses(sentence: string): CompleteExpense[] {
+export function splitExpenses(sentence: string, now = Date.now()): CompleteExpense[] {
   const expenses: CompleteExpense[] = [];
+  const daysSaid = new Set<string>();
+  let latestDay: string | null = null;
   let pending: Token[] = [];
 
-  for (const clause of clausesOf(sentence)) {
+  for (const spoken of clausesOf(sentence)) {
+    const { day, rest: clause } = takeSpokenDay(spoken, now);
+    if (day) {
+      daysSaid.add(day);
+      latestDay = day;
+    }
     const isNumberless = clause.every(({ value }) => value === null);
     const opening = clause.find(({ plain }) => !CONNECTORS.has(plain))?.plain ?? '';
     if (expenses.length > 0 && pending.length === 0 && isNumberless && !PHRASE_OPENERS.has(opening)) continue;
 
     pending = [...pending, ...clause];
-    const parsed = parseTokens(pending);
+    const parsed = parseTokens(pending, now);
     if (parsed.ok && mentionsExpenseItem(pending)) {
-      expenses.push(parsed.expense);
+      // A day holds for what follows it, until another is said.
+      expenses.push({ ...parsed.expense, day: latestDay });
       pending = [];
     }
   }
 
   const leftsAValueOut = pending.some(({ value }) => value !== null);
-  return expenses.length > 1 && !leftsAValueOut ? expenses : [];
+  if (expenses.length < 2 || leftsAValueOut) return [];
+
+  // The only day said is the day of everything, wherever it was said.
+  const [onlyDay, ...otherDays] = daysSaid;
+  return onlyDay && otherDays.length === 0 ? expenses.map((expense) => ({ ...expense, day: onlyDay })) : expenses;
 }

@@ -59,6 +59,9 @@ const NUMBER_WORDS = new Map<string, number>(
   }),
 );
 
+/** Words that make the number before them money. */
+export const MONEY_AFTER: ReadonlySet<string> = new Set(['reais', 'real', 'conto', 'contos', 'pila', 'pilas']);
+
 const THOUSAND = 'mil';
 const HALVES = new Set(['meio', 'meia']);
 const DIGITS = /^\d/;
@@ -134,7 +137,7 @@ function readNumber(words: string[], start: number): { value: number; end: numbe
 }
 
 export function tokenize(sentence: string): Token[] {
-  const originals = sentence.toLowerCase().match(/r\$|\d+(?:[.,]\d+)*|\p{L}+/gu) ?? [];
+  const originals = sentence.toLowerCase().match(/r\$|\d{1,2}\/\d{1,2}|\d+(?:[.,]\d+)*|\p{L}+/gu) ?? [];
   const words = originals.map(stripAccents);
   const tokens: Token[] = [];
 

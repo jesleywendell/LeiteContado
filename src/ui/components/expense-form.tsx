@@ -20,6 +20,7 @@ export const EMPTY_DRAFT: ExpenseDraft = {
   unit: null,
   amount: null,
   category: 'outros',
+  day: null,
   photo: null,
 };
 
@@ -50,7 +51,7 @@ export function ExpenseForm({
   const [category, setCategory] = useState(draft.category);
   const [quantityText, setQuantityText] = useState(toDecimalText(draft.quantity));
   const [amountText, setAmountText] = useState(toDecimalText(draft.amount));
-  const [day, setDay] = useState(() => toDayKey(Date.now()));
+  const [day, setDay] = useState(() => draft.day ?? toDayKey(Date.now()));
   const [photo, setPhoto] = useState(draft.photo);
   const { errorMessage, run } = useAction();
   const categoryId = useId();

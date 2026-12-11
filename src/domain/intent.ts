@@ -7,6 +7,7 @@ import {
 } from './expense-parser';
 import { tokenize, type Token } from './numbers';
 import { parseScenario, type Scenario } from './simulation';
+import { takeSpokenDay } from './spoken-day';
 import type { GoalKind } from './types';
 
 export type SpokenGoal = {
@@ -49,16 +50,16 @@ function readGoal(tokens: Token[], said: string): SpokenGoal {
   return { kind, target: wasMonthly ? value / 2 : value, wasMonthly };
 }
 
-function readExpenses(sentence: string): Intent {
-  const several = splitExpenses(sentence);
+function readExpenses(sentence: string, now: number): Intent {
+  const several = splitExpenses(sentence, now);
   if (several.length > 0) return { kind: 'gastos', expenses: several };
 
-  const parsed = parseExpense(sentence);
+  const parsed = parseExpense(sentence, now);
   return parsed.ok ? { kind: 'gastos', expenses: [parsed.expense] } : { kind: 'incompleto', failure: parsed };
 }
 
-function spendingIn(sentence: string): CompleteExpense | null {
-  const parsed = parseExpense(sentence);
+function spendingIn(sentence: string, now: number): CompleteExpense | null {
+  const parsed = parseExpense(sentence, now);
   return parsed.ok ? parsed.expense : null;
 }
 
@@ -66,15 +67,21 @@ function spendingIn(sentence: string): CompleteExpense | null {
  * Decides what the producer meant before anything is recorded: only money already
  * spent becomes an expense. Questions, wishes and plans never do.
  */
-export function parseIntent(sentence: string): Intent {
+export function parseIntent(sentence: string, now = Date.now()): Intent {
   const tokens = tokenize(sentence);
   const said = tokens.map(({ plain }) => plain).join(' ');
-  const saysAValue = tokens.some(({ value }) => value !== null);
+  // The 5 of "dia 5" is neither money spent nor the target of a goal.
+  const { rest: undated } = takeSpokenDay(tokens, now);
+  const saysAValue = undated.some(({ value }) => value !== null);
 
-  if (BOUGHT.test(said) && saysAValue && !OPENS_ASKING.test(said)) return readExpenses(sentence);
+  if (BOUGHT.test(said) && saysAValue && !OPENS_ASKING.test(said)) return readExpenses(sentence, now);
   if (OPENS_SUPPOSING.test(said) || SIMULATION.test(said)) return { kind: 'simulacao', scenario: parseScenario(sentence) };
-  if (sentence.includes('?') || QUESTION.test(said)) return { kind: 'pergunta', expense: spendingIn(sentence) };
-  if (WISH.test(said) && GOAL_SUBJECT.test(said)) return { kind: 'meta', goal: readGoal(tokens, said) };
-  if (PLAN.test(said)) return { kind: 'compra-futura', expense: spendingIn(sentence) };
-  return readExpenses(sentence);
+  if (sentence.includes('?') || QUESTION.test(said)) return { kind: 'pergunta', expense: spendingIn(sentence, now) };
+  if (WISH.test(said) && GOAL_SUBJECT.test(said)) return { kind: 'meta', goal: readGoal(undated, said) };
+  if (PLAN.test(said)) {
+    const planned = spendingIn(sentence, now);
+    // The day said is when it will be bought; if it turns out to be paid, it was not on a past one.
+    return { kind: 'compra-futura', expense: planned && { ...planned, day: null } };
+  }
+  return readExpenses(sentence, now);
 }

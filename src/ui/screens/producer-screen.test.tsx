@@ -42,6 +42,23 @@ describe('producer screen', () => {
     expect(saved).toMatchObject({ producerId: 1, item: 'Ração', quantity: 2, amount: 180, category: 'racao' });
   });
 
+  it('saves the expense on the day that was said', async () => {
+    const user = await write('ontem comprei ração por 180 reais');
+
+    expect(screen.getByLabelText<HTMLInputElement>('Quando foi?').value).toBe('2026-12-11');
+    await user.click(screen.getByRole('button', { name: 'Salvar gasto' }));
+    await screen.findByText('Gasto salvo.');
+
+    const saved = await db.expenses.orderBy('id').last();
+    expect(saved?.spentAt).toBe(new Date(2026, 11, 11, 12, 0).getTime());
+  });
+
+  it('assumes today when no day was said', async () => {
+    await write('comprei ração por 180 reais');
+
+    expect(screen.getByLabelText<HTMLInputElement>('Quando foi?').value).toBe('2026-12-12');
+  });
+
   it('asks to repeat when it does not understand', async () => {
     await write('bom dia');
 
