@@ -137,4 +137,39 @@ describe('VoiceInput microphone', () => {
 
     expect(screen.getByText('Não ouvi nada. Aperte e fale de novo.')).toBeTruthy();
   });
+
+  it('listens even when the browser says there is no internet, since some devices understand speech on their own', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderInput();
+
+    const session = speak();
+
+    expect(session.start).toHaveBeenCalled();
+  });
+
+  it('points to typing and to the keyboard microphone when the browser needed internet to understand', () => {
+    renderInput();
+    const session = speak();
+
+    act(() => {
+      session.onerror?.({ error: 'network' });
+      session.onend?.();
+    });
+
+    expect(screen.getByText(/precisou de internet.*microfone do teclado/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Falar um gasto' })).toBeTruthy();
+  });
+
+  it('starts with the sentence that a shortcut or a gadget sent', () => {
+    render(
+      <VoiceInput
+        speakLabel="Falar um gasto"
+        example="Ração, 180 reais"
+        initialText="Comprei sal por 45 reais"
+        onSentence={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Ou escreva aqui')).toHaveProperty('value', 'Comprei sal por 45 reais');
+  });
 });

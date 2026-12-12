@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const API_PROXY = { '/api': { target: process.env['API_URL'] ?? 'http://127.0.0.1:8787' } };
+
 export default defineConfig({
   plugins: [
     react(),
@@ -14,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'Leite Contado',
         short_name: 'Leite Contado',
-        description: 'Quanto custa e quanto sobra em cada litro de leite.',
+        description: 'Anote os gastos da propriedade e compare com a comunidade, mesmo sem internet.',
         lang: 'pt-BR',
         start_url: '/',
         scope: '/',
@@ -31,12 +33,17 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         navigateFallback: '/index.html',
+        // The sync must always reach the server: never answer it with the app's page.
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
     }),
   ],
+  // In development, and in `vite preview`, the app asks the same address as in production.
+  server: { proxy: API_PROXY },
+  preview: { proxy: API_PROXY },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts'],
     restoreMocks: true,
     setupFiles: ['src/ui/test-setup.ts'],
   },

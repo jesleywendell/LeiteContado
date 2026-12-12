@@ -1,21 +1,40 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      target: web
     image: leite-contado
     ports:
       - "8080:80"
     restart: unless-stopped
 
+  # Only the app talks to it: no published port. DEMO_MODE=true adds a fictitious community.
+  api:
+    build:
+      context: .
+      target: api
+    image: leite-contado-api
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-false}
+      TRUST_PROXY: "1"
+    volumes:
+      - api_data:/data
+    restart: unless-stopped
+
   dev:
-    image: node:20-alpine
+    image: node:24-alpine
     profiles: [dev]
     working_dir: /app
     command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host"
+    environment:
+      API_URL: http://api:8787
     ports:
       - "5173:5173"
     volumes:
       - .:/app
       - dev_node_modules:/app/node_modules
+    depends_on:
+      - api
 
   test:
     profiles: [test]
@@ -37,4 +56,5 @@ services:
         condition: service_healthy
 
 volumes:
+  api_data:
   dev_node_modules:

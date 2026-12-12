@@ -10,24 +10,19 @@ import { Button } from './button';
 import { Card } from './card';
 import { CONTROL_CLASSES, Field } from './field';
 import { Notice } from './notice';
-import { Photo, PhotoPicker } from './photo';
 
-export type ExpenseDraft = ParsedExpense & { photo: Blob | null };
-
-export const EMPTY_DRAFT: ExpenseDraft = {
+export const EMPTY_EXPENSE: ParsedExpense = {
   item: '',
   quantity: null,
   unit: null,
   amount: null,
   category: 'outros',
   day: null,
-  photo: null,
 };
 
 type ExpenseFormProps = {
-  producerId: number;
   title?: string;
-  draft: ExpenseDraft;
+  draft: ParsedExpense;
   onSaved: (expenseId: number) => void;
   onCancel: () => void;
 };
@@ -38,21 +33,14 @@ function toTimestamp(day: string): number {
   return day === toDayKey(now) || !day ? now : new Date(`${day}T12:00`).getTime();
 }
 
-const isCategory = (value: string): value is CategoryId => (CATEGORY_IDS as readonly string[]).includes(value);
+const isCategory = (value: string): value is CategoryId => CATEGORY_IDS.some((id) => id === value);
 
-export function ExpenseForm({
-  producerId,
-  title = 'Confira antes de salvar',
-  draft,
-  onSaved,
-  onCancel,
-}: ExpenseFormProps) {
+export function ExpenseForm({ title = 'Confira antes de salvar', draft, onSaved, onCancel }: ExpenseFormProps) {
   const [item, setItem] = useState(draft.item);
   const [category, setCategory] = useState(draft.category);
   const [quantityText, setQuantityText] = useState(toDecimalText(draft.quantity));
   const [amountText, setAmountText] = useState(toDecimalText(draft.amount));
   const [day, setDay] = useState(() => draft.day ?? toDayKey(Date.now()));
-  const [photo, setPhoto] = useState(draft.photo);
   const { errorMessage, run } = useAction();
   const categoryId = useId();
 
@@ -65,14 +53,12 @@ export function ExpenseForm({
     await run(async () =>
       onSaved(
         await addExpense({
-          producerId,
           item: item.trim(),
           category,
           quantity: parseDecimal(quantityText),
           unit: draft.unit,
           amount: parseDecimal(amountText) ?? 0,
           spentAt: toTimestamp(day),
-          photo,
         }),
       ),
     );
@@ -127,9 +113,6 @@ export function ExpenseForm({
           value={day}
           onChange={(event) => setDay(event.target.value)}
         />
-
-        {photo && <Photo photo={photo} />}
-        <PhotoPicker label={photo ? 'Trocar a foto' : 'Juntar foto da nota'} onPick={setPhoto} />
 
         {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
         <Button type="submit" variant="success" icon={Check} className="min-h-20 text-xl">

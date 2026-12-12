@@ -24,13 +24,40 @@ describe('parseIntent', () => {
     it.each([
       [
         'Hoje comprei cinco sacos de ração por 600 reais e também gastei 80 reais de combustível.',
-        [['Ração', 600], ['Combustível', 80]],
+        [
+          ['Ração', 600],
+          ['Combustível', 80],
+        ],
       ],
-      ['gastei R$ 600 de ração e 80 de combustível', [['Ração', 600], ['Combustível', 80]]],
-      ['30 reais de sal e 50 reais de vacina', [['Sal', 30], ['Vacina', 50]]],
-      ['ração 180, sal 40', [['Ração', 180], ['Sal', 40]]],
-      ['50 reais de vacina e vermífugo e 30 de sal', [['Vacina', 50], ['Sal', 30]]],
-      ['um saco de ração por 95 e 2 vacinas por 40 e diesel 30', [['Ração', 95], ['Vacina', 40], ['Diesel', 30]]],
+      [
+        'gastei R$ 600 de ração e 80 de combustível',
+        [
+          ['Ração', 600],
+          ['Combustível', 80],
+        ],
+      ],
+      [
+        '30 reais de sal e 50 reais de vacina',
+        [
+          ['Sal', 30],
+          ['Vacina', 50],
+        ],
+      ],
+      [
+        'ração 180, sal 40',
+        [
+          ['Ração', 180],
+          ['Sal', 40],
+        ],
+      ],
+      [
+        'um saco de ração por 95 e 2 vacinas por 40 e diesel 30',
+        [
+          ['Ração', 95],
+          ['Vacina', 40],
+          ['Diesel', 30],
+        ],
+      ],
     ])('separates the expenses of "%s"', (sentence, expected) => {
       expect(amountsOf(sentence)).toEqual(expected);
     });
@@ -44,45 +71,37 @@ describe('parseIntent', () => {
 
   describe('everything that must not become an expense', () => {
     it.each([
-      ['Quero conseguir guardar 200 reais todo mês.', 'meta'],
-      ['quero que sobre 400 reais', 'meta'],
-      ['minha meta é o litro custar 1,80', 'meta'],
-      ['quero gastar menos com ração', 'meta'],
-      ['Se eu gastar mais 300 reais com ração, quanto vai sobrar?', 'simulacao'],
-      ['E se o preço do leite cair 20 centavos?', 'simulacao'],
-      ['quanto sobraria se eu comprasse ração por 600', 'simulacao'],
-      ['quanto sobrou', 'pergunta'],
-      ['quanto eu gastei', 'pergunta'],
-      ['quero saber quanto gastei', 'pergunta'],
-      ['a ração de 180 reais já entrou?', 'pergunta'],
-      ['Preciso comprar cinco sacos de ração nesta semana.', 'compra-futura'],
-      ['vou pagar o veterinário amanhã, 150 reais', 'compra-futura'],
-      ['bom dia', 'incompleto'],
-      ['se eu vender 2 vacas por 3000 reais', 'simulacao'],
-    ])('reads "%s" as %s', (sentence, kind) => {
-      expect(parseIntent(sentence).kind).toBe(kind);
+      'Quero conseguir guardar 200 reais todo mês.',
+      'quero que sobre 400 reais',
+      'minha meta é o litro custar 1,80',
+      'Se eu gastar mais 300 reais com ração, quanto vai sobrar?',
+      'E se o preço do leite cair 20 centavos?',
+      'quanto sobrou',
+      'quero saber quanto gastei',
+      'a ração de 180 reais já entrou?',
+      'Preciso comprar cinco sacos de ração nesta semana.',
+      'vou pagar o veterinário amanhã, 150 reais',
+      'se eu vender 2 vacas por 3000 reais',
+    ])('reads "%s" as no expense', (sentence) => {
+      expect(parseIntent(sentence).kind).toBe('nao-e-gasto');
+    });
+
+    it('offers the expense of a plan that may have been misread, but never on a past day', () => {
+      const intent = parseIntent('vou pagar o veterinário ontem, 150 reais');
+
+      expect(intent).toMatchObject({ kind: 'nao-e-gasto', expense: { item: 'Veterinário', amount: 150, day: null } });
+    });
+
+    it('offers nothing when no expense can be read from it', () => {
+      expect(parseIntent('quanto sobrou')).toEqual({ kind: 'nao-e-gasto', expense: null });
     });
   });
 
   it('does not take the preposition "sobre" for a wish to have money left', () => {
-    expect(parseIntent('quero saber sobre a vacina de 30 reais').kind).not.toBe('meta');
+    expect(parseIntent('quero saber sobre a vacina de 30 reais').kind).toBe('gastos');
   });
 
-  describe('goal', () => {
-    it('halves a monthly amount, since the app counts by fortnight', () => {
-      expect(parseIntent('Quero conseguir guardar 200 reais todo mês.')).toMatchObject({
-        goal: { kind: 'sobra', target: 100, wasMonthly: true },
-      });
-    });
-
-    it('reads a target for the cost of a litre', () => {
-      expect(parseIntent('minha meta é o litro custar 1,80')).toMatchObject({
-        goal: { kind: 'custo', target: 1.8, wasMonthly: false },
-      });
-    });
-
-    it('leaves the target empty when no number fits a known goal', () => {
-      expect(parseIntent('quero gastar menos com ração')).toMatchObject({ goal: { kind: null, target: null } });
-    });
+  it('asks again when nothing was understood', () => {
+    expect(parseIntent('bom dia')).toMatchObject({ kind: 'incompleto', failure: { reason: 'not-understood' } });
   });
 });

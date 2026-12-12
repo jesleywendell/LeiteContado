@@ -90,19 +90,19 @@ describe('the day of a spoken expense', () => {
 
   it('forgets the day of a payment still to be made, which lies ahead', () => {
     expect(parseIntent('vou pagar o veterinário sexta, 150 reais', NOW)).toMatchObject({
-      kind: 'compra-futura',
+      kind: 'nao-e-gasto',
       expense: { amount: 150, day: null },
     });
   });
 
-  it('does not take the day for the target of a goal', () => {
+  it('does not take the day for money spent when what was said is a wish', () => {
     expect(parseIntent('hoje não, dia 5 decidi: quero que sobre 400', NOW)).toMatchObject({
-      kind: 'meta',
-      goal: { target: 400 },
+      kind: 'nao-e-gasto',
+      expense: null,
     });
   });
 
   it('does not take the day of a question for money spent', () => {
-    expect(parseIntent('gastei quanto no dia 5?', NOW).kind).toBe('pergunta');
+    expect(parseIntent('gastei quanto no dia 5?', NOW).kind).toBe('nao-e-gasto');
   });
 });

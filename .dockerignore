@@ -1,8 +1,15 @@
 node_modules
 dist
+dist-server
 dev-dist
 coverage
+data
+integracao
 .git
+.github
 .DS_Store
 .env*
 *.log
+*.db
+*.db-shm
+*.db-wal

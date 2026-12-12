@@ -1,9 +1,19 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
-import type { Closure, CowRecord, Delivery, Expense, Goal, Producer, Settings } from '../domain/types';
+import type { CommunityAverages, Expense, Profile } from '../domain/types';
 
-export const SETTINGS_ID = 'app';
+export const PROFILE_ID = 'me';
+export const SYNC_STATE_ID = 'last';
 
-export type StoredSettings = Settings & { id: typeof SETTINGS_ID };
+export type StoredProfile = Profile & { id: typeof PROFILE_ID };
+
+/** What the last sync left on the phone: with it, the comparison works without internet. */
+export type SyncState = {
+  averages: CommunityAverages;
+  /** Digest of the totals that were sent, to tell whether anything changed since. */
+  sentDigest: string;
+};
+
+export type StoredSyncState = SyncState & { id: typeof SYNC_STATE_ID };
 
 export type ErrorLog = {
   id: number;
@@ -13,29 +23,21 @@ export type ErrorLog = {
 };
 
 export class LeiteDatabase extends Dexie {
-  declare producers: EntityTable<Producer, 'id'>;
-  declare deliveries: EntityTable<Delivery, 'id'>;
   declare expenses: EntityTable<Expense, 'id'>;
-  declare cowRecords: EntityTable<CowRecord, 'id'>;
-  declare closures: Table<Closure, string>;
-  declare goals: Table<Goal, number>;
-  declare settings: Table<StoredSettings, string>;
+  declare profile: Table<StoredProfile, string>;
+  declare syncState: Table<StoredSyncState, string>;
   declare errorLogs: EntityTable<ErrorLog, 'id'>;
 
   constructor(name: string) {
     super(name);
     this.version(1).stores({
-      producers: '++id',
-      deliveries: '++id, producerId, deliveredAt',
-      expenses: '++id, producerId, spentAt',
-      cowRecords: '++id, producerId, date',
-      closures: 'fortnightId',
-      settings: 'id',
+      expenses: '++id, spentAt',
+      profile: 'id',
+      syncState: 'id',
       errorLogs: '++id',
     });
-    // Version 2 only adds a table: what was already recorded on the device stays.
-    this.version(2).stores({ goals: 'producerId' });
   }
 }
 
-export const db = new LeiteDatabase('leite-contado');
+/** A new name on purpose: the database of the earlier prototype is left alone, not migrated. */
+export const db = new LeiteDatabase('leite-contado-comunidade');

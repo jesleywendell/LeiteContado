@@ -26,7 +26,8 @@ declare global {
 const MESSAGES = {
   unsupported: 'Este navegador não entende voz. Escreva no campo abaixo.',
   insecure: 'O microfone só funciona no endereço seguro, que começa com https. Escreva no campo abaixo.',
-  offline: 'Para falar é preciso internet. Escreva no campo abaixo.',
+  needsInternet:
+    'O microfone do navegador precisou de internet e não conseguiu ouvir. Escreva no campo abaixo ou use o microfone do teclado do celular.',
   denied: 'O microfone está bloqueado. Libere o microfone no navegador, ou escreva no campo abaixo.',
   silence: 'Não ouvi nada. Aperte e fale de novo.',
   noMicrophone: 'Não achei o microfone. Escreva no campo abaixo.',
@@ -36,7 +37,7 @@ const MESSAGES = {
 const ERROR_MESSAGES: Record<string, string> = {
   'not-allowed': MESSAGES.denied,
   'service-not-allowed': MESSAGES.denied,
-  network: MESSAGES.offline,
+  network: MESSAGES.needsInternet,
   'no-speech': MESSAGES.silence,
   'audio-capture': MESSAGES.noMicrophone,
 };
@@ -48,10 +49,10 @@ function findRecognition(): RecognitionConstructor | undefined {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
 }
 
+/** Being offline does not block it: some devices listen on the device itself. If this one cannot, the browser says so. */
 function blockedReason(): string | null {
   if (!window.isSecureContext) return MESSAGES.insecure;
-  if (!findRecognition()) return MESSAGES.unsupported;
-  return navigator.onLine ? null : MESSAGES.offline;
+  return findRecognition() ? null : MESSAGES.unsupported;
 }
 
 export function useSpeechRecognition(onTranscript: (transcript: string) => void) {

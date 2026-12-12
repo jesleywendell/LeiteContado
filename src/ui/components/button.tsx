@@ -1,6 +1,7 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ComponentType, SVGProps } from 'react';
 import { buttonClasses, type ButtonVariant } from './button-classes';
-import type { Icon } from './pictograms';
+
+export type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
 type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant;

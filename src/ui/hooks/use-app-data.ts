@@ -1,32 +1,30 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, SETTINGS_ID } from '../../data/db';
-import type { Closure, CowRecord, Delivery, Expense, Goal, Producer, Settings } from '../../domain/types';
+import { db, PROFILE_ID, SYNC_STATE_ID, type SyncState } from '../../data/db';
+import type { Expense, Profile } from '../../domain/types';
 
 export type AppData = {
-  producers: Producer[];
-  deliveries: Delivery[];
+  profile: Profile | null;
   expenses: Expense[];
-  cowRecords: CowRecord[];
-  closures: Closure[];
-  goals: Goal[];
-  settings: Settings;
+  syncState: SyncState | null;
 };
 
+export type SignedInData = AppData & { profile: Profile };
+
+export function isSignedIn(data: AppData): data is SignedInData {
+  return data.profile !== null;
+}
+
 /**
- * Reads the whole tank, which is small, and updates on every write.
- * Returns undefined while the first read (or the first seed) is running.
+ * Reads everything the phone holds, which is small, and updates on every write.
+ * Returns undefined while the first read is running.
  */
 export function useAppData(): AppData | undefined {
   return useLiveQuery(async () => {
-    const [producers, deliveries, expenses, cowRecords, closures, goals, settings] = await Promise.all([
-      db.producers.toArray(),
-      db.deliveries.toArray(),
+    const [profile, expenses, syncState] = await Promise.all([
+      db.profile.get(PROFILE_ID),
       db.expenses.toArray(),
-      db.cowRecords.toArray(),
-      db.closures.toArray(),
-      db.goals.toArray(),
-      db.settings.get(SETTINGS_ID),
+      db.syncState.get(SYNC_STATE_ID),
     ]);
-    return settings && { producers, deliveries, expenses, cowRecords, closures, goals, settings };
+    return { profile: profile ?? null, expenses, syncState: syncState ?? null };
   });
 }

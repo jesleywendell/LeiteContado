@@ -1,26 +1,35 @@
 import { Square, Volume2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { Reply } from '../../domain/replies';
-import { speakAmounts } from '../../domain/spoken-bulletin';
+import { speakAmounts } from '../../domain/spoken-money';
 import { useSpeech } from '../hooks/use-speech';
 import { Button } from './button';
 import { Card } from './card';
 
-/** What the app answers: on screen, and aloud with the same words. */
-export function ReplyCard({ reply }: { reply: Reply }) {
+type ReplyCardProps = {
+  reply: Reply;
+  /** Yellow asks for attention; green is a plain answer. */
+  tone?: 'folha' | 'manteiga';
+  listenLabel?: string;
+  /** Brings the card into view when the answer changes, for answers that appear below the fold. */
+  revealOnChange?: boolean;
+};
+
+/** What the app says: on screen, and aloud with the same words. */
+export function ReplyCard({ reply, tone = 'folha', listenLabel = 'Ouvir a resposta', revealOnChange = false }: ReplyCardProps) {
   const { isSupported, isSpeaking, speak, stop } = useSpeech();
   const cardRef = useRef<HTMLDivElement>(null);
-  const text = reply.sentences.join(' ');
+  const text = reply.join(' ');
 
   useEffect(() => {
-    cardRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [text]);
+    if (revealOnChange) cardRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [text, revealOnChange]);
 
   return (
     <div ref={cardRef}>
-      <Card title={reply.isAlert ? 'Preste atenção' : undefined} tone={reply.isAlert ? 'manteiga' : 'folha'}>
+      <Card tone={tone}>
         <div role="status" aria-label="Resposta" className="flex flex-col gap-2 text-xl">
-          {reply.sentences.map((sentence) => (
+          {reply.map((sentence) => (
             <p key={sentence}>{sentence}</p>
           ))}
         </div>
@@ -28,9 +37,9 @@ export function ReplyCard({ reply }: { reply: Reply }) {
           <Button
             variant="secondary"
             icon={isSpeaking ? Square : Volume2}
-            onClick={() => (isSpeaking ? stop() : speak(reply.sentences.map(speakAmounts)))}
+            onClick={() => (isSpeaking ? stop() : speak(reply.map(speakAmounts)))}
           >
-            {isSpeaking ? 'Parar' : 'Ouvir a resposta'}
+            {isSpeaking ? 'Parar' : listenLabel}
           </Button>
         )}
       </Card>

@@ -10,12 +10,14 @@ type VoiceInputProps = {
   example: string;
   /** What else can be said, besides the example. */
   hint?: string;
+  /** A sentence that arrived from elsewhere, such as a shortcut or a gadget. */
+  initialText?: string;
   /** Called with what was spoken or typed. */
   onSentence: (sentence: string) => void;
 };
 
-export function VoiceInput({ speakLabel, example, hint, onSentence }: VoiceInputProps) {
-  const [text, setText] = useState('');
+export function VoiceInput({ speakLabel, example, hint, initialText = '', onSentence }: VoiceInputProps) {
+  const [text, setText] = useState(initialText);
   const fieldId = useId();
 
   const handleTranscript = useCallback(
@@ -43,7 +45,7 @@ export function VoiceInput({ speakLabel, example, hint, onSentence }: VoiceInput
         </p>
       )}
       <p>
-        Fale assim: <strong>“{example}”</strong>. Para falar é preciso internet; o resto funciona sem.
+        Fale assim: <strong>“{example}”</strong>. Vale o microfone do celular ou o de um fone, com fio ou Bluetooth.
       </p>
       {hint && <p>{hint}</p>}
       {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
@@ -58,11 +60,13 @@ export function VoiceInput({ speakLabel, example, hint, onSentence }: VoiceInput
         <label htmlFor={fieldId} className="font-bold">
           Ou escreva aqui
         </label>
+        <p id={`${fieldId}-help`}>Sem internet, escreva, ou use o microfone do teclado do celular.</p>
         <input
           id={fieldId}
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={example}
+          aria-describedby={`${fieldId}-help`}
           className={CONTROL_CLASSES}
         />
         <Button type="submit" variant="secondary" icon={Send} disabled={!text.trim()}>

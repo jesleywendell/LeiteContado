@@ -150,17 +150,7 @@ function findMoney(tokens: Token[]): Amount[] {
   });
 }
 
-/** The first value said, as money: "400 reais", "1,80" or "20 centavos". */
-export function spokenValue(tokens: Token[]): number | null {
-  const money = findMoney(tokens)[0];
-  if (money) return money.value;
-
-  const index = tokens.findIndex(({ plain, value }) => value !== null && plain !== 'um' && plain !== 'uma');
-  const value = tokens[index]?.value ?? null;
-  return value !== null && plainAt(tokens, index + 1) === 'centavos' ? value / 100 : value;
-}
-
-export const mentionsExpenseItem = (tokens: Token[]): boolean => findKeyword(tokens) !== undefined;
+const mentionsExpenseItem = (tokens: Token[]): boolean => findKeyword(tokens) !== undefined;
 
 /** When no currency was said ("ração por 180"), pick the number that reads as a price. */
 function findBarePrices(tokens: Token[]): Amount[] {

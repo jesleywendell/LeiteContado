@@ -1,7 +1,12 @@
 node_modules/
 dist/
+dist-server/
 dev-dist/
 coverage/
+data/
+*.db
+*.db-shm
+*.db-wal
 *.log
 .env*
 .DS_Store
